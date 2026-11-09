@@ -41,29 +41,7 @@ If the page says "No processed data found yet", the processed files are not in t
 
 Use this to reproduce the results yourself. It needs about 1 GB for DevGPT, plus more if you add GH Archive.
 
-```bash
-pip install -r requirements.txt
 
-# 1) Download DevGPT from Zenodo (about 927 MB). Then it is unzipped automatically on the next step.
-python scripts/download_devgpt.py
-#    If the script fails, download the zip in a browser and put it in data/raw/devgpt/ :
-#    https://zenodo.org/records/16392320/files/DevGPT.zip?download=1
-
-# 2) Build the tables. This also writes data/processed/devgpt_repos.txt (the repo list used by step 3)
-python run_pipeline.py --steps build
-
-# 3) OPTIONAL but recommended: GitHub activity from GH Archive, filtered to the DevGPT repos
-python scripts/download_gharchive.py --start 2023-08-01 --end 2023-08-03
-
-# 4) Rebuild with the GitHub features, then train XGBoost + the GNN
-python run_pipeline.py --steps build,xgb,gnn
-
-# 5) Open the dashboard
-streamlit run app.py
-```
-
-Order matters: step 3 needs the repo list that step 2 creates. Skipping step 3 is fine; the GitHub-activity features
-and charts are then simply empty.
 
 **GH Archive size:** each hourly file is roughly 100–300 MB. The script streams and filters them, so the raw files
 are not kept on disk, but you still download them. Three full days is 72 files. To cover more days with fewer

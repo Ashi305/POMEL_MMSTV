@@ -573,4 +573,3 @@ __pycache__/
 - **DevGPT:** Xiao, T., Treude, C., Hata, H., Matsumoto, K. *DevGPT: Studying Developer–ChatGPT Conversations.* MSR 2024.
   Data on Zenodo, licensed CC BY 4.0. Project page: https://github.com/NAIST-SE/DevGPT
 - **GH Archive:** https://www.gharchive.org/ (public GitHub event data).
->>>>>>> 2939900f383c75441b3efb8b0bb4a8dbd6348ba2

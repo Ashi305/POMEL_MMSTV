@@ -1,0 +1,93 @@
+{
+  "built_at": "2026-11-09T12:47:25.624467+00:00",
+  "n_artifacts": 9609,
+  "n_chats": 11634,
+  "n_turns": 90385,
+  "n_prs": 764,
+  "n_repos": 3099,
+  "gh_repos": 851,
+  "gh_available": true,
+  "n_svd": 20,
+  "cluster_terms": {
+    "0": [
+      "tell",
+      "hacker news",
+      "hacker",
+      "tell people",
+      "news tell",
+      "people frequent",
+      "news",
+      "frequent"
+    ],
+    "1": [
+      "like",
+      "use",
+      "know",
+      "want",
+      "make",
+      "help",
+      "need",
+      "step"
+    ],
+    "2": [
+      "python",
+      "write",
+      "code",
+      "create",
+      "list",
+      "file",
+      "plot",
+      "using"
+    ],
+    "3": [
+      "sunflower",
+      "sunflower plants",
+      "sunflower oil",
+      "make sunflower",
+      "plants",
+      "plants does",
+      "oil",
+      "does make"
+    ],
+    "4": [
+      "https",
+      "github",
+      "com",
+      "github com",
+      "html",
+      "https github",
+      "page",
+      "web"
+    ],
+    "5": [
+      "files",
+      "codeblock",
+      "task",
+      "js",
+      "working set",
+      "working",
+      "set",
+      "src"
+    ],
+    "6": [
+      "return",
+      "string",
+      "type",
+      "function",
+      "class",
+      "import",
+      "int",
+      "const"
+    ],
+    "7": [
+      "freight",
+      "explain",
+      "codeblock",
+      "swift",
+      "que",
+      "difference",
+      "edi",
+      "interview"
+    ]
+  }
+}

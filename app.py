@@ -1,4 +1,4 @@
-"""MMSTV - technical layer.  Run:  streamlit run app.py"""
+"""MMSTV - technical + socio-technical layers.  Run:  streamlit run app.py"""
 import json
 
 import joblib
@@ -13,7 +13,7 @@ from mmstv import explain as X
 from mmstv.features.prompt_features import INTENT_NAMES, prompt_features
 from mmstv.models.common import TASKS
 
-st.set_page_config(page_title="MMSTV · technical layer", layout="wide")
+st.set_page_config(page_title="MMSTV · socio-technical verification", layout="wide")
 PAL = ["#0F766E", "#B45309", "#14213D", "#6B7FD7", "#9CA3AF", "#C2410C", "#0E7490", "#7C3AED"]
 px.defaults.template = "plotly_white"
 px.defaults.color_discrete_sequence = PAL
@@ -53,9 +53,10 @@ def plain(text):
 
 chats, prs, arts, gh, info = load("chats"), load("prs"), load("artifacts"), load("gh_repo"), load_info()
 
-st.title("MMSTV · technical layer")
-st.caption("How developers write prompts after 2022, and how that relates to what happens on GitHub. "
-           "Real data only (DevGPT + GH Archive). Human / survey factors are not part of this version.")
+st.title("MMSTV · multi-modal socio-technical verification")
+st.caption("How developers write prompts after 2022, how that relates to what happens on GitHub, and how motivation "
+           "and leadership change whether AI-generated code is verified. Real data only: DevGPT + GH Archive for the "
+           "technical layer, the course survey + the teams' repositories for the human layer.")
 
 if chats is None:
     st.error("No processed data found yet.")
@@ -65,7 +66,8 @@ if chats is None:
             "python run_pipeline.py --steps build,xgb,gnn", language="bash")
     st.stop()
 
-tab_a, tab_p, tab_m, tab_t = st.tabs(["Dataset analysis", "Prompt patterns", "Model results", "Try a prompt"])
+tab_a, tab_p, tab_m, tab_t, tab_h = st.tabs(["Dataset analysis", "Prompt patterns", "Model results", "Try a prompt",
+                                             "Team socio-technical health"])
 
 # ---------------------------------------------------------------- Dataset analysis
 with tab_a:
@@ -308,6 +310,14 @@ with tab_m:
                      f"The graph links each unit to its repository, language, prompt intents and its 5 most similar prompts "
                      f"({g['n_other_nodes']} extra nodes).")
             st.dataframe(comp.round(3), width="stretch")
+            nd = d / "gnn_results_nodev.json"
+            if nd.exists() and g.get("dev_nodes"):
+                g0 = json.loads(nd.read_text())
+                st.markdown(f"**Developer nodes (ablation).** The graph above includes {g.get('n_developer_nodes', 0):,} "
+                            "developer nodes that link every unit to its GitHub author. Without them:")
+                st.dataframe(pd.DataFrame({"GNN with developer nodes": {k: g["gnn_test"].get(k) for k in keys},
+                                           "GNN without developer nodes": {k: g0["gnn_test"].get(k) for k in keys}}).round(3),
+                             width="stretch")
             h = pd.DataFrame(g["history"], columns=["train", "validation"]).reset_index(names="epoch").melt("epoch", var_name="split", value_name="loss")
             st.plotly_chart(px.line(h, x="epoch", y="loss", color="split", title="GNN training curve"), width="stretch")
             ep = d / "gnn_embeddings.parquet"
@@ -368,3 +378,109 @@ with tab_t:
             st.dataframe(pd.Series({k: v for k, v in row.items() if "svd" not in k}, name="value"), width="stretch")
     elif txt.strip():
         st.info("Train the chat models first: `python run_pipeline.py --steps xgb`.")
+# ---------------------------------------------------------------- Team socio-technical health
+with tab_h:
+    from mmstv.fusion.extension import pvi as pvi_fn
+    st.subheader("Team socio-technical health")
+    st.write("Code volume is easy to see; the effort spent checking AI-generated code is not. This tab combines the "
+             "survey constructs (Vroom's expectancy theory, leadership style, span of control) into a **Calibrated "
+             "Project Velocity Index (PVI)**, which discounts code churn by verification effort, and a **Code Defect "
+             "Risk Score (CDRS)**.")
+    bench_p = C.MODELS / "socio_technical" / "benchmark.json"
+    cdrs_p = C.MODELS / "socio_technical" / "cdrs_model.json"
+    cdrs = json.loads(cdrs_p.read_text()) if cdrs_p.exists() else None
+
+    st.markdown("#### What-if simulator")
+    st.caption("Set a team profile on the survey's 1-5 scale (1 = strongly disagree, 5 = strongly agree).")
+    c1, c2, c3 = st.columns(3)
+    E = c1.slider("Expectancy: we can catch AI errors", 1.0, 5.0, 3.5, 0.1)
+    I = c1.slider("Instrumentality: verification is rewarded", 1.0, 5.0, 3.0, 0.1)
+    V = c1.slider("Valence: quality matters to us", 1.0, 5.0, 4.0, 0.1)
+    vt = c2.slider("We spend longer checking AI code than generating it", 1.0, 5.0, 3.0, 0.1)
+    raw = c2.slider("We push AI code without line-by-line inspection", 1.0, 5.0, 3.0, 0.1)
+    ai = c2.slider("AI reliance (share of daily coding)", 1.0, 5.0, 3.5, 0.1)
+    tr = c3.slider("Transformational leadership", 1.0, 5.0, 3.0, 0.1)
+    pa = c3.slider("Passive leadership (only after failures)", 1.0, 5.0, 3.0, 0.1)
+    sp = c3.slider("Reviewer overload / review bottleneck", 1.0, 5.0, 3.0, 0.1)
+    churn = st.number_input("Lines changed in the milestone (additions + deletions)", 0, 1_000_000, 5000, 500)
+    M = (E / 5) * (I / 5) * (V / 5)
+    v = ((vt - 1) / 4 + ((6 - raw) - 1) / 4) / 2
+    p_val, raw_v = float(pvi_fn(churn, v)), float(np.log1p(churn))
+    k = st.columns(4)
+    k[0].metric("Motivation M = E x I x V", f"{M:.2f}", help="Each factor scaled to (0, 1]; 1.0 is the maximum.")
+    k[1].metric("Verification effort v", f"{v:.0%}")
+    k[2].metric("Calibrated velocity (PVI)", f"{p_val:.2f}", f"raw ln(1+churn) = {raw_v:.2f}", delta_color="off")
+    k[3].metric("Credited share of churn", f"{C.PVI_FLOOR + (1 - C.PVI_FLOOR) * v:.0%}")
+    vals = {"hum_genai_freq": ai / 5, "unverified": 1 - v, "hum_team_span_of_control": sp / 5,
+            "hum_team_mlq_transformational": tr / 5, "hum_team_mlq_passive": pa / 5}
+    if cdrs:
+        z = cdrs["intercept"] + sum(b * (vals[f] - cdrs["mean"][f]) / cdrs["sd"][f] for f, b in cdrs["coef"].items())
+        st.metric("Code Defect Risk Score (CDRS)", f"{1 / (1 + np.exp(-z)):.0%}",
+                  help=f"Logistic model estimated on {cdrs['n']} surveyed developers (models_out/socio_technical).")
+        st.dataframe(pd.DataFrame({"term": [cdrs["labels"][f] for f in cdrs["coef"]],
+                                   "standardised coefficient": list(cdrs["coef"].values())}).round(3),
+                     hide_index=True, width="stretch")
+    else:
+        note("<b>CDRS not yet calibrated.</b> The defect-risk coefficients are estimated from the survey cohort "
+             "(<code>python run_pipeline.py --steps cohort,benchmark</code>). Until then no risk percentage is shown, "
+             "because any number would be invented. The PVI above needs no estimation: it is a fixed formula.")
+    st.markdown("#### What to do about it")
+    for line in X.team_prescriptions(E, I, V, v, tr, pa, sp, ai):
+        st.markdown(f"- {line}")
+
+    st.markdown("#### Survey cohort results")
+    rep_p, coh_p = C.PROC / "survey_report.json", C.PROC / "cohort.parquet"
+    if not rep_p.exists():
+        note("No survey responses processed yet. Steps: generate the form with "
+             "<code>python scripts/make_google_form.py</code>, collect responses, export the CSV to "
+             "<code>data/raw/survey/responses.csv</code>, then run <code>python scripts/process_survey.py</code>, "
+             "<code>python scripts/fetch_team_repos.py</code> and "
+             "<code>python run_pipeline.py --steps cohort,xgb,gnn,benchmark</code>.")
+    else:
+        rep = json.loads(rep_p.read_text())
+        cl = rep["cleaning"]
+        k = st.columns(4)
+        k[0].metric("Responses (clean / raw)", f"{cl['n_clean']} / {cl['n_raw']}")
+        k[1].metric("Teams", rep["n_teams"])
+        h = rep.get("harman", {})
+        k[2].metric("Harman single factor", f"{h['first_factor_share']:.0%}" if "first_factor_share" in h else "n/a",
+                    help="Share of variance in one common factor; above 50% signals common-method bias.")
+        k[3].metric("Scales below alpha 0.70", len(rep.get("scales_below_threshold", [])))
+        rel = pd.DataFrame(rep["reliability"])[["construct", "items", "alpha", "mean", "sd", "n"]]
+        st.dataframe(rel.round(3), hide_index=True, width="stretch")
+        st.caption("Cronbach's alpha >= 0.70 is the usual threshold for a reliable scale. Means are on the 1-5 scale.")
+        if coh_p.exists():
+            coh = pd.read_parquet(coh_p)
+            team = coh.groupby("repo").agg(respondents=("author", "size"), M=("hum_vroom_M", "mean"),
+                                           verification=("hum_verify_effort", "mean"), PVI=("pvi", "mean"),
+                                           raw_log_churn=("raw_log_churn", "mean"), reported_velocity=("y_velocity", "mean"),
+                                           defects_3plus=("y_defect", "mean")).reset_index()
+            oof_p = C.MODELS / "code_defect_risk" / "oof.parquet"
+            if oof_p.exists():
+                o = pd.read_parquet(oof_p).rename(columns={"pred": "CDRS (out-of-fold)"})
+                team = team.merge(coh[["unit_id", "repo"]].merge(o[["unit_id", "CDRS (out-of-fold)"]], on="unit_id")
+                                  .groupby("repo")["CDRS (out-of-fold)"].mean().reset_index(), on="repo", how="left")
+            st.markdown("**Teams (pseudonymised)**")
+            st.dataframe(team.round(3), hide_index=True, width="stretch")
+            if team["PVI"].notna().any():
+                st.plotly_chart(px.scatter(team, x="raw_log_churn", y="PVI", size="respondents", color="verification",
+                                           hover_name="repo", color_continuous_scale="Teal",
+                                           title="Raw churn vs calibrated velocity (colour = verification effort)"),
+                                width="stretch")
+                plain("Teams below the diagonal produce code faster than they verify it: their raw churn overstates progress.")
+        if bench_p.exists():
+            b = json.loads(bench_p.read_text())
+            rows = []
+            for t, u in b["uplift"].items():
+                if "scores" in u:
+                    for sname, sc in u["scores"].items():
+                        rows.append(dict(task=TASKS[t]["title"], features=sname, metric=u["metric"], score=sc["mean"], sd=sc["sd"]))
+            if rows:
+                st.markdown("**Does the human layer add predictive power? (technical-only vs fused, unseen teams)**")
+                st.plotly_chart(px.bar(pd.DataFrame(rows), x="task", y="score", color="features", barmode="group",
+                                       error_y="sd", title="Repeated team-grouped cross-validation"), width="stretch")
+            pv = b.get("pvi_validation", {})
+            if "rho_pvi_velocity" in pv:
+                st.write(f"PVI vs reported velocity: Spearman rho = {pv['rho_pvi_velocity']:.2f}; raw churn: "
+                         f"{pv['rho_raw_churn_velocity']:.2f} (difference {pv['difference']:+.2f}, team-bootstrap 95% CI "
+                         f"{pv['ci95_team_bootstrap'][0]:+.2f} to {pv['ci95_team_bootstrap'][1]:+.2f}).")

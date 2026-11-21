@@ -22,7 +22,7 @@ def build(devgpt_dir=C.RAW_DEVGPT, gha_dir=C.RAW_GHA, verbose=True):
 
     log("[1/6] loading DevGPT ...")
     art, cha, tur = load_devgpt(devgpt_dir)
-    cha = cha.merge(art[["art_id", "repo", "repo_language", "created_at"]], on="art_id", how="left")
+    cha = cha.merge(art[["art_id", "author", "repo", "repo_language", "created_at"]], on="art_id", how="left")
     cha["chat_date"] = cha["chat_date"].fillna(cha["created_at"])
     release = pd.Timestamp(C.CHATGPT_RELEASE, tz="UTC")
     keep = cha["chat_date"].isna() | (cha["chat_date"] >= release)

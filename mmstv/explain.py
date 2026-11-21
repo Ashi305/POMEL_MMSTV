@@ -47,7 +47,22 @@ NOUN = {
     "pr_merged": "chance the pull request is merged",
     "pr_churn": "size of the pull request",
     "pr_ttc": "time the pull request takes to close",
+    "proj_velocity": "team's milestone pace",
+    "code_defect_risk": "risk of 3 or more post-merge defects",
 }
+LABELS.update({
+    "hum_vroom_E": "confidence in catching AI errors (expectancy)", "hum_vroom_I": "belief that verification is rewarded (instrumentality)",
+    "hum_vroom_V": "value placed on quality (valence)", "hum_vroom_M": "overall verification motivation (E x I x V)",
+    "hum_verify_effort": "self-reported verification effort", "hum_genai_freq": "how much the developer relies on AI",
+    "hum_prompt_detail": "how detailed the developer's prompts are",
+    "hum_mlq_transformational": "transformational leadership", "hum_mlq_passive": "passive, after-the-fact leadership",
+    "hum_span_of_control": "review overload and bottlenecks", "hum_span_lead_ratio": "one reviewer for 3+ developers",
+    "hum_team_mlq_transformational": "team's view of transformational leadership",
+    "hum_team_mlq_passive": "team's view of passive leadership", "hum_team_span_of_control": "team's review overload",
+    "coh_repo_review_latency_h": "hours until a PR gets its first review", "coh_repo_top_reviewer_share": "share of reviews done by one person",
+    "coh_repo_prs_per_reviewer": "PRs per active reviewer", "coh_repo_ci_failure_rate": "share of failing CI runs",
+    "coh_commits": "commits by the developer", "coh_pr_churn_median": "typical PR size",
+})
 
 
 def label(f: str) -> str:
@@ -218,3 +233,35 @@ def prompt_sentences(name: str, contrib: pd.Series, values: dict, n: int = 3) ->
         items = [("its overall topic and wording" if f == "fp_svd" else _describe(f, values.get(f))) for f in part.index]
         out.append(f"**{title} {noun}:** " + "; ".join(items) + ".")
     return out or ["No single feature stood out for this prompt."]
+
+# ------------------------------------------------------------------ team health (socio-technical layer)
+def team_prescriptions(E: float, I: float, V: float, v: float, trans: float, passive: float, span: float,
+                       ai: float) -> list[str]:
+    """Rule-based management advice for one team profile. Inputs are on the 1-5 Likert scale (v on 0-1).
+
+    The rules restate the theory (Vroom, Bass, span of control); they are prescriptions, not model estimates.
+    """
+    out = []
+    comp = {"expectancy": E, "instrumentality": I, "valence": V}
+    weakest = min(comp, key=comp.get)
+    if comp[weakest] <= 3:
+        advice = {
+            "expectancy": "developers doubt they can catch AI errors. Invest in test-design and code-reading practice, "
+                          "and ask for tests and edge cases in prompts.",
+            "instrumentality": "careful verification is not seen as rewarded. Grade or review on verified output "
+                               "(tests for AI-written functions, review checklists) instead of code volume.",
+            "valence": "code quality matters little to the team personally. Give ownership of modules and make "
+                       "quality visible in peer evaluation.",
+        }[weakest]
+        out.append(f"**Motivation bottleneck: {weakest}** ({comp[weakest]:.1f}/5). Because motivation is multiplicative "
+                   f"(M = E x I x V), the weakest factor caps verification effort: {advice}")
+    if v < 0.5 and ai >= 3.5:
+        out.append(f"**Placebo warning:** heavy AI use ({ai:.1f}/5) with low verification effort ({v:.0%}). Raw commit and "
+                   "line counts overstate real progress for this team; use the calibrated velocity (PVI) instead.")
+    if passive >= 3.5 or trans <= 2.5:
+        out.append("**Leadership:** reviews happen only after failures (management-by-exception). Move review earlier: "
+                   "agree verification standards before PRs are opened and discuss AI-generated logic in review.")
+    if span >= 3.5:
+        out.append(f"**Span of control:** reviewers report overload ({span:.1f}/5). Cap PR size, rotate review duty or add a "
+                   "second reviewer; an overloaded reviewer approves defects they would otherwise catch.")
+    return out or ["No factor is in a risk zone for this profile. Keep verification visible as AI use grows."]

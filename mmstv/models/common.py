@@ -11,6 +11,7 @@ from mmstv import config as C
 
 CHAT_PREFIXES = ("fp_", "meta_", "gh_")
 PR_PREFIXES = ("agg_", "fp_", "meta_", "gh_")
+COHORT_PREFIXES = ("coh_",)          # cohort GitHub telemetry; hum_* is added through EXTRA_FEATURE_PREFIXES
 
 TASKS = {
     "chat_followup": dict(
@@ -34,12 +35,28 @@ TASKS = {
     "pr_ttc": dict(
         title="PR time-to-close", table="prs", target="y_ttc", kind="reg",
         prefixes=("pr_",) + PR_PREFIXES, exclude=[],
-        desc="Predicts log(1 + hours from PR creation to merge/close)."),
+        desc="Predicts log(1 + hours from PR creation to merge/close). Skipped automatically while the DevGPT "
+             "snapshot has no PR creation times."),
+    # ---------------- socio-technical layer (survey cohort; table built by run_pipeline.py --steps cohort) -------
+    "proj_velocity": dict(
+        title="Team milestone velocity (survey cohort)", table="cohort", target="y_velocity", kind="reg",
+        prefixes=COHORT_PREFIXES, exclude=[],
+        desc="Predicts the team's milestone pace (OUTCOME_VELOCITY: 0 = significantly delayed ... 3 = ahead of "
+             "schedule) from the team repository's GitHub telemetry (coh_*) and the survey constructs (hum_*)."),
+    "code_defect_risk": dict(
+        title="Code Defect Risk (survey cohort)", table="cohort", target="y_defect", kind="clf",
+        prefixes=COHORT_PREFIXES, exclude=[],
+        desc="Predicts whether the project had 3 or more post-merge / build-breaking defects in the milestone "
+             "(OUTCOME_BUGS, or mined bug-fix commits with --defect-label mined). The predicted probability is the "
+             "Code Defect Risk Score (CDRS)."),
 }
 
 
 def select_features(df: pd.DataFrame, task: dict) -> list[str]:
-    prefixes = tuple(task["prefixes"]) + tuple(C.EXTRA_FEATURE_PREFIXES)
+    extra = tuple(C.EXTRA_FEATURE_PREFIXES) if task.get("use_human", True) else ()
+    prefixes = tuple(task["prefixes"]) + extra
+    if not task.get("use_human", True):
+        prefixes = tuple(p for p in prefixes if p not in C.EXTRA_FEATURE_PREFIXES)
     cols = [c for c in df.columns if c.startswith(prefixes) and c not in task["exclude"]
             and pd.api.types.is_numeric_dtype(df[c]) and c != task["target"]]
     cols = [c for c in cols if df[c].notna().any() and df[c].nunique(dropna=True) > 1]

@@ -184,45 +184,43 @@ Chats linked to pull requests are aggregated to the PR level:
 
 ### 1.5 Empirical Benchmark Results Achieved to Date
 
-All numbers below are extracted directly from the out-of-fold cross-validation and held-out test splits in `models_out/`:
+All numbers below come from `models_out/` (re-run on xgboost 3.4.1 / torch 2.15; grouped 5-fold CV by repository unless stated):
 
 ```
 ========================================================================================
                           MMSTV EMPIRICAL BENCHMARK RESULTS
 ========================================================================================
-Task 1: chat_code_yield (Regression, n = 11,634 chats across 3,798 repositories)
+Task 1: chat_code_yield (Regression, n = 11,634 chats, 3,798 repository groups)
   - Baseline RMSE (Guessing Mean):  1.712
-  - XGBoost CV RMSE:                1.312  (R² = 0.395, 23.4% error reduction over baseline)
-  - Held-out Test Set (n = 2,309):  GNN RMSE = 1.272 (R² = 0.540) vs XGBoost RMSE = 1.509
-  - Winner: GNN significantly outperforms XGBoost (+18.8% R² uplift via semantic graph edges)
+  - XGBoost CV RMSE:                1.290  (R² = 0.415, 24.7% error reduction over baseline)
+  - Held-out test (n = 2,309):      XGBoost R² = 0.241 | GNN R² = 0.539 | GNN + developer nodes R² = 0.441
 ----------------------------------------------------------------------------------------
-Task 2: chat_followup (Binary Classification, n = 11,634 chats across 3,798 repositories)
+Task 2: chat_followup (Binary Classification, n = 11,634 chats)
   - Baseline Accuracy (Majority):   57.7%
-  - XGBoost CV Accuracy:            64.6%  (ROC-AUC = 0.678, F1 = 0.709)
-  - Held-out Test Set (n = 2,309):  XGBoost ROC-AUC = 0.660 vs GNN ROC-AUC = 0.600
-  - Key finding: Prompt length, question count, and error stacktraces push follow-up rate up.
+  - XGBoost CV:                     ROC-AUC = 0.680, accuracy 64.4%, F1 = 0.706
+  - Held-out test (n = 2,309):      XGBoost AUC = 0.674 | GNN 0.599 | GNN + developer nodes 0.625
 ----------------------------------------------------------------------------------------
-Task 3: pr_churn (Regression, n = 764 PRs across 493 repositories)
-  - Baseline RMSE (Guessing Mean):  2.007
-  - XGBoost CV RMSE:                1.939  (Exploratory due to PR sample size)
-  - Held-out Test Set (n = 143):    XGBoost RMSE = 1.563 (R² = 0.209) vs GNN RMSE = 1.783
+Task 3: pr_churn (Regression, n = 764 PRs, 493 repositories; exploratory)
+  - Baseline RMSE 2.007, XGBoost CV RMSE 1.947 (R² = 0.047)
+  - Held-out test (n = 143):        XGBoost R² = 0.220 | GNN -0.030 | GNN + developer nodes 0.080
 ----------------------------------------------------------------------------------------
-Task 4: pr_merged (Binary Classification, n = 693 closed PRs across 433 repositories)
-  - Baseline Accuracy (Majority):   87.6%
-  - XGBoost CV ROC-AUC:             0.664  (F1 = 0.901, Average Precision = 0.924)
-  - Held-out Test Set (n = 81):     XGBoost ROC-AUC = 0.716 vs GNN ROC-AUC = 0.603
-  - CRITICAL DISCOVERY (SHAP):
-    The #2 most influential feature out of 92 features is `pr_ai_code_ratio` (mean |SHAP| = 0.3737),
-    second only to total PR commits! The density of ChatGPT-generated code in a PR is one of 
-    the strongest empirical determinants of whether the PR is successfully merged or rejected.
+Task 4: pr_merged (Binary Classification, n = 693 closed PRs, 433 repositories)
+  - XGBoost CV ROC-AUC = 0.674, average precision 0.926 (prevalence 0.876)
+  - Held-out test (n = 81):         XGBoost AUC = 0.739 | GNN 0.602 | GNN + developer nodes 0.601
+  - SHAP: `pr_ai_code_ratio` is the #2 feature of 92 (mean |SHAP| = 0.373), after PR commit count.
+    Merged PRs have a much higher AI-code ratio than rejected ones (median 0.239 vs 0.018,
+    Mann-Whitney U = 32,768.5, p = 1.1e-4): the merge gate does not screen out AI-generated volume.
 ========================================================================================
 ```
+Notes: the GNN's code-yield gain over XGBoost on the hold-out is +0.19 R² in absolute terms. Single hold-out splits are
+noisy (the xgboost upgrade moved the code-yield hold-out R² from 0.352 to 0.241 while its CV R² moved only from 0.395 to
+0.415), so grouped CV is the primary evidence. `pr_ttc` cannot be trained: the DevGPT snapshot has no PR creation times.
 
 ---
 
 ### 1.6 Plain-English Explanation Engine (`mmstv/explain.py`) & Dashboard (`app.py`)
 - **No Hallucinations:** Does not call an LLM to explain results. Generates explanations using deterministically verified statistical thresholds (Mann-Whitney U, z-score, Spearman rank correlation).
-- **Interactive Streamlit Interface (`app.py`):**
+- **Interactive Streamlit Interface (`app.py`, 5 tabs; the 5th, Team socio-technical health, is described in section 8):**
   - **Tab 1: Dataset Analysis:** Metric cards, monthly activity curves, prompt length distributions, conversation depth, intent/style prevalence, Spearman correlation matrix, PR AI-code ratio boxplots, and real DevGPT chat/PR browser.
   - **Tab 2: Prompt Patterns:** 8 Archetype profiles with top terms, 2D PCA semantic scatter plot, and historical trends of prompting habits over time.
   - **Tab 3: Model Results:** CV performance vs. naive baselines, plain-English verdicts, horizontal Tree SHAP importance bar charts, feature dependence curves, calibration lines, and GNN vs. XGBoost comparisons.
@@ -369,6 +367,12 @@ To operationalize the human calibration layer, a standardized psychometric quest
 
 ### 4.2 Complete Questionnaire Blueprint
 
+> **Implemented** in `mmstv/survey/instrument.py`, the single source of truth for the form generator, processor, dashboard
+> and paper. The deployed item set is the union of this blueprint and the short "copy-paste" form of the project brief
+> (29 items: 4 E, 4 I, 3 V, 3 MLQ transformational, 1 passive, 3 span, 4 AI-reliance/verification, 3 outcomes, 4 identity),
+> so every multi-item scale has at least 3 items for Cronbach's alpha. `GENAI_PROMPT_DETAIL` and the outcome items come
+> from the brief. Generate the form with `python scripts/make_google_form.py`.
+
 #### Part 1: Project & Identity Linkage (Join Keys)
 *Used strictly to join survey responses with GitHub telemetry via `mmstv/fusion/extension.py`.*
 1. **GitHub Username** (Public handle, e.g., `octocat`) $\to$ maps to `author`.
@@ -427,7 +431,14 @@ Before feeding survey responses into machine learning models, the data must unde
    - `hum_vroom_V` = $\text{Mean}(V_1, V_2, V_3) / 5.0 \in [0.2, 1.0]$
    - `hum_vroom_M` = $\text{hum\_vroom\_E} \times \text{hum\_vroom\_I} \times \text{hum\_vroom\_V} \in [0.008, 1.0]$
    - `hum_mlq_transformational` = $\text{Mean}(\text{TRANS}_1, \text{TRANS}_2, \text{TRANS}_3) / 5.0$
-   - `hum_span_of_control` = $\text{SPAN\_REVIEW\_LOAD} \times \text{SPAN\_LEAD\_RATIO}$
+   - `hum_mlq_passive` = $\text{MLQ\_PASSIVE\_1} / 5.0$ (higher = more passive)
+   - `hum_span_of_control` = $\text{Mean}(\text{SPAN\_REVIEW\_LOAD}, \text{SPAN\_BOTTLENECK}) / 5.0$; `hum_span_lead_ratio` = Yes/No as 1/0
+     (implemented this way so that a "No" answer does not zero out reported overload)
+   - `hum_verify_effort` $v$ = mean of $(x'-1)/4$ over `GENAI_VERIFY_TIME` and reverse-scored `GENAI_PASTE_RAW`
+   - Team-level `hum_team_*` = team means of the leadership and span constructs
+
+   **Implemented** in `mmstv/survey/psychometrics.py` / `scripts/process_survey.py`, together with consent, duplicate,
+   completeness and straight-lining filters, alpha-if-item-deleted, varimax EFA and Harman's single-factor test.
 
 ---
 
@@ -496,8 +507,8 @@ import pandas as pd
 chats = pd.read_parquet("data/processed/chats.parquet")
 prs = pd.read_parquet("data/processed/prs.parquet")
 
-# 2. Load validated survey responses
-survey_df = pd.read_csv("data/raw/survey/survey_processed.csv")
+# 2. Load validated survey responses (written by scripts/process_survey.py)
+survey_df = pd.read_parquet("data/processed/survey_features.parquet")
 # Columns: ['author', 'repo', 'hum_vroom_E', 'hum_vroom_I', 'hum_vroom_V', 
 #           'hum_vroom_M', 'hum_mlq_transformational', 'hum_span_of_control']
 
@@ -506,9 +517,15 @@ chats_fused = attach_human_features(chats, survey_df, on="author")
 prs_fused = attach_human_features(prs, survey_df, on="repo")
 
 # 4. Save fused tables
-chats_fused.to_parquet("data/processed/chats.parquet")
-prs_fused.to_parquet("data/processed/prs.parquet")
+chats_fused.to_parquet("data/processed/chats_fused.parquet")
+prs_fused.to_parquet("data/processed/prs_fused.parquet")
 ```
+
+> **Implemented** as `python run_pipeline.py --steps cohort,fuse`. Two fixes to the original sketch: (1) `chats.parquet`
+> had no `author` column; it is now carried over from the linked artifact (`build_dataset.py`), and (2) several
+> respondents per repository are averaged before the join, otherwise the PR table would gain duplicate rows. Because
+> survey students are not in DevGPT, the main fusion target is the cohort table (`build_cohort`): survey constructs +
+> the teams' own GitHub telemetry from `scripts/fetch_team_repos.py`.
 
 ### 5.3 Heterogeneous Graph Neural Network Extension
 In `mmstv/models/gnn_model.py`, the graph is expanded to represent socio-technical topology:
@@ -522,11 +539,19 @@ In `mmstv/models/gnn_model.py`, the graph is expanded to represent socio-technic
 4. **Message Passing:**
    During GraphSAGE aggregation, human psychological motivation propagates through the graph into the PR and repository nodes. If an unverified PR is surrounded by low-motivation developer nodes and an overloaded reviewer node, the learned node representation directly reflects high defect risk.
 
+> **Implemented** in `gnn_model.py`: developer nodes for every unit with an author (3,146 for chats, 477–538 for PRs),
+> reviewer nodes when a `reviewers` list exists (cohort PRs), and developer-node input vectors built from `hum_*`
+> through a learned projection. An ablation (`--gnn-ablation`) on DevGPT shows mixed effects of developer nodes
+> without survey features: better follow-up AUC (0.599 → 0.625) and PR churn R² (−0.030 → 0.080), worse code-yield R²
+> (0.539 → 0.441), unchanged PR merge AUC.
+
 ---
 
 ## 6. Granular Roadmap: Step-by-Step Pending Implementation
 
-The following phased execution plan outlines every remaining task to bring MMSTV to full fruition:
+The following phased execution plan outlines the tasks to bring MMSTV to full fruition. **Status:** every software
+task in Phases 1–4 is implemented (see section 8); what remains is running the survey with real participants
+(Phase 1, steps 1–2) and executing the already-built pipeline on the responses.
 
 ```
 +-----------------------------------------------------------------------------------------------+
@@ -634,20 +659,23 @@ To ensure complete transparency and academic rigor, every architectural, mathema
 
 | Subsystem / Deliverable | Status | Technology / Details |
 |---|---|---|
-| **DevGPT Ingestion** | Complete | 9,609 artifacts, 11,634 chats, 90,385 turns ingested into Parquet. |
+| **DevGPT Ingestion** | Complete | 9,609 artifacts, 11,634 chats, 90,385 turns ingested into Parquet; chats now carry `author`. |
 | **GH Archive Streamer** | Complete | Streaming hourly in-memory filter, 851 DevGPT repos enriched. |
 | **Feature Extraction** | Complete | Regex intent/style extraction, SVD latent space, KMeans archetypes. |
 | **PR Metric Aggregation** | Complete | Derived `pr_ai_code_ratio`, churn, merge outcomes. |
 | **XGBoost Engine** | Complete | GroupKFold by repo, Tree SHAP feature attribution, out-of-fold calibration. |
-| **Graph Neural Network** | Complete | GraphSAGE in pure PyTorch, bipartite semantic graph, PCA projection. |
-| **Plain-English XAI** | Complete | Statistical template translator (Mann-Whitney U, Spearman SHAP drivers). |
-| **Streamlit Dashboard** | Complete | 4 interactive tabs (Dataset Analysis, Archetypes, Models, Try a Prompt). |
-| **Human Layer Hook** | Complete | `mmstv/fusion/extension.py` & `hum_*` prefix integration in `config.py`. |
-| **Empirical Survey Tool** | **Designed / Ready to Deploy** | 5-point Likert questionnaire covering Vroom's E, I, V, MLQ, and Span of Control. |
-| **Survey Data Collection** | **Pending** | Target: $N = 100\text{--}250$ software engineering students across team projects. |
-| **Socio-Technical Targets** | **Pending** | Registration of `proj_velocity_index` & `code_defect_risk` in `common.py`. |
-| **Dual Model Benchmark** | **Pending** | Empirical measurement of predictive uplift (Technical-only vs Fused). |
-| **Team Health Dashboard Tab** | **Pending** | Interactive simulation slider for team motivation and review capacity. |
+| **Graph Neural Network** | Complete | GraphSAGE in pure PyTorch; developer and reviewer nodes with survey vectors; ablation. |
+| **Plain-English XAI** | Complete | Statistical templates + rule-based team prescriptions (`team_prescriptions`). |
+| **Streamlit Dashboard** | Complete | 5 tabs, including **Team socio-technical health** (what-if simulator, cohort results). |
+| **Human Layer Hook** | Complete | `hum_*` prefix; `attach_human_features` now de-duplicates per key. |
+| **Empirical Survey Tool** | Complete | `instrument.py` → Google Apps Script form (`survey/create_google_form.gs`) + `questionnaire.md`. |
+| **Psychometric Pipeline** | Complete | `process_survey.py`: cleaning, reverse scoring, Cronbach's alpha, EFA, Harman test, `hum_*`. |
+| **Cohort Repo Mining** | Complete | `fetch_team_repos.py`: commits, PRs, reviews, CI, bug issues → `coh_*` (tested live on GitHub). |
+| **Socio-Technical Targets** | Complete | `proj_velocity`, `code_defect_risk` registered in `common.py`; PVI in `fusion/extension.py`. |
+| **Dual Model Benchmark** | Complete (code) | `benchmark.py`: technical vs human vs fused, H2–H5 tests, PVI validation, logistic CDRS. |
+| **End-to-end test** | Complete | `tests/smoke_test_layer2.py` (synthetic, temporary folder only). |
+| **Survey Data Collection** | **Pending (needs participants)** | Target: $N = 100\text{--}200$ students in 20–50 teams. Cannot be automated or simulated. |
+| **Socio-technical results** | **Pending (needs the data above)** | One command once responses exist: `run_pipeline.py --steps cohort,fuse,xgb,gnn,benchmark`. |
 
 ---
 *Document compiled and verified against the live repository at `POMEL_MMSTV`.*

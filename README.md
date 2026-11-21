@@ -1,14 +1,18 @@
-﻿# Multi-Modal Socio-Technical Verification Framework Â· Technical Layer
+# Multi-Modal Socio-Technical Verification (MMSTV) Framework
 
 **How do developers write prompts for ChatGPT, and how does that relate to what happens on GitHub?**
 
-This project analyses real developerâ€“ChatGPT conversations (DevGPT) together with real GitHub activity (GH Archive).
+This project analyses real developer–ChatGPT conversations (DevGPT) together with real GitHub activity (GH Archive).
 It trains XGBoost and graph-neural-network (GNN) models on that data and shows everything in a Streamlit dashboard
 with plain-English explanations aimed at non-technical readers.
 
-- Only real data is used. Nothing is simulated or synthetic.
-- This version covers the **technical side only**. There are no survey, motivation (Vroom) or leadership (MLQ) factors yet.
-  The code has a ready-made slot for adding them later (see [Adding the human layer](#adding-the-human-layer-later)).
+- Only real data is used. Nothing is simulated or synthetic (the one exception is `tests/smoke_test_layer2.py`, which
+  generates clearly-labelled fake responses in a temporary folder purely to test the code).
+- **Layer 1, technical telemetry** (DevGPT + GH Archive): implemented and trained; results in section 6.
+- **Layer 2, human calibration** (survey on Vroom's expectancy theory, MLQ leadership and span of control, plus the survey
+  teams' own GitHub repositories): fully implemented (form generator, psychometrics, repo mining, fusion, velocity and
+  defect-risk tasks, uplift benchmark, dashboard tab). **Its results need the survey responses**, which have to be collected
+  from real participants; see [section 8](#8-running-the-socio-technical-human-layer).
 
 ---
 
@@ -38,7 +42,7 @@ Streamlit prints a local address (usually http://localhost:8501). Open it in you
 If the page says "No processed data found yet", the processed files are not in the repo. Use Path B.
 
 
-**GH Archive size:** each hourly file is roughly 100â€“300 MB. The script streams and filters them, so the raw files
+**GH Archive size:** each hourly file is roughly 100–300 MB. The script streams and filters them, so the raw files
 are not kept on disk, but you still download them. Three full days is 72 files. To cover more days with fewer
 downloads, sample some hours per day, for example
 `--start 2023-08-01 --end 2023-08-31 --hours 0,6,12,18`. Finished hours are skipped when you re-run.
@@ -58,7 +62,7 @@ range. GitHub activity from years later says little about a 2023 conversation.
 
 - **`BadZipFile: File is not a zip file`:** the DevGPT download did not finish properly. Delete
   `data/raw/devgpt/DevGPT.zip` and any `.part` or `.extracted` file next to it, then download the zip in a browser (link above).
-- **Install problems (for example on a very new Python version):** try Python 3.10â€“3.12 in a fresh virtual environment.
+- **Install problems (for example on a very new Python version):** try Python 3.10–3.12 in a fresh virtual environment.
 - **The GNN section of the dashboard is empty:** the GNN step needs PyTorch and at least 60 labelled rows per task.
   XGBoost results do not depend on it.
 - **A task is skipped:** the code skips a task that has too few labelled rows or a target that never varies.
@@ -143,7 +147,9 @@ All targets are observed in the data. None are invented.
 | `chat_code_yield` | chat | log(1 + lines of code in ChatGPT's first answer) |
 | `pr_merged` | PR | Merged vs closed without merging |
 | `pr_churn` | PR | log(1 + lines added + deleted), from prompt behaviour and repo context only |
-| `pr_ttc` | PR | log(1 + hours from creation to merge / close) |
+| `pr_ttc` | PR | log(1 + hours from creation to merge / close). Skipped: the current DevGPT snapshot has no PR creation times |
+| `proj_velocity` | survey respondent | Team milestone pace (OUTCOME_VELOCITY, 0 = significantly delayed … 3 = ahead) from cohort GitHub telemetry (`coh_*`) and survey constructs (`hum_*`) |
+| `code_defect_risk` | survey respondent | 3 or more post-merge / build-breaking defects in the milestone (OUTCOME_BUGS, or mined bug-fix commits with `--defect-label mined`). The predicted probability is the Code Defect Risk Score (CDRS) |
 
 Answer-side information (such as the length of the first answer) is deliberately excluded from `chat_followup` so the
 model cannot simply read the outcome off the answer.
@@ -156,7 +162,7 @@ time to close are the real outcomes available.
 - Gradient-boosted decision trees. Missing values are handled natively.
 - **Evaluation is grouped by repository** (GroupKFold, 5 folds): a repo is never in both the training and test part,
   so the score reflects how the model would do on unseen projects.
-- Reports ROC-AUC, accuracy, F1 (classification) or RMSE, MAE, RÂ² (regression), each against a simple baseline
+- Reports ROC-AUC, accuracy, F1 (classification) or RMSE, MAE, R² (regression), each against a simple baseline
   (always guess the majority / the average).
 - After evaluation a final model is fitted on all data and **SHAP** values are computed to show which features pushed predictions up or down.
 
@@ -164,7 +170,10 @@ time to close are the real outcomes available.
 
 A small GraphSAGE-style network in plain PyTorch (no extra graph library). The graph connects:
 
-- each unit (chat or PR) to its **repository**, **language** and **prompt-intent** nodes, and
+- each unit (chat or PR) to its **repository**, **language** and **prompt-intent** nodes,
+- each unit to its **developer** node (the GitHub author; 3,146 developers for chats, 477-538 for PRs) and, when reviewer
+  lists exist (survey cohort), to **reviewer** nodes. Developer nodes carry the developer's survey vector (`hum_*`) when
+  one exists, so motivation and leadership information propagates through the graph, and
 - each unit to its **5 most similar prompts** (nearest neighbours in the prompt-embedding space).
 
 The idea is that the network can learn from related prompts and repos, not only from a unit's own features.
@@ -192,19 +201,32 @@ nothing is invented. It produces:
 | **Prompt patterns** | Prompt archetypes with example prompts, a map of prompt similarity, and how habits change over time |
 | **Model results** | Metrics against baselines, plain-English verdicts, feature importance (SHAP), calibration, and GNN vs XGBoost |
 | **Try a prompt** | Paste any prompt to see the estimated follow-up chance and expected code amount, why, and the most similar real prompts |
+| **Team socio-technical health** | What-if simulator (Vroom E/I/V, verification effort, leadership, span of control -> motivation M, PVI, CDRS once calibrated), management prescriptions, and survey-cohort results (reliability, team table, technical-vs-fused uplift, PVI validation) |
 
 ---
 
 ## 6. Results
 
-Real empirical results from grouped 5-fold cross-validation by repository (`models_out/`):
+Real empirical results from grouped 5-fold cross-validation by repository (`models_out/`; xgboost 3.4.1, torch 2.15):
 
 | Task | Rows | Main metric (XGBoost, grouped CV) | Baseline | Verdict |
 |---|---|---|---|---|
-| `chat_followup` | 11,634 | ROC-AUC: 0.678 (Acc: 64.6%) | 0.50 (Acc: 57.7%) | Moderately good |
-| `chat_code_yield` | 11,634 | RMSE: 1.312 (RÂ²: 0.395) | RMSE: 1.712 | Moderately better than guessing average (23% error reduction) |
-| `pr_merged` | 693 | ROC-AUC: 0.664 (F1: 0.901) | 0.50 (Acc: 87.6%) | Moderately good |
-| `pr_churn` | 764 | RMSE: 1.939 (RÂ²: 0.055) | RMSE: 2.007 | Slightly better than guessing average (exploratory) |
+| `chat_followup` | 11,634 | ROC-AUC: 0.680 (Acc: 64.4%) | 0.50 (Acc: 57.7%) | Moderately good |
+| `chat_code_yield` | 11,634 | RMSE: 1.290 (R²: 0.415) | RMSE: 1.712 | Moderately better than guessing average (25% error reduction) |
+| `pr_merged` | 693 | ROC-AUC: 0.674 (AP: 0.926) | 0.50 (AP: 0.876) | Moderately good; AI-code ratio is the 2nd strongest of 92 features |
+| `pr_churn` | 764 | RMSE: 1.947 (R²: 0.047) | RMSE: 2.007 | Slightly better than guessing average (exploratory) |
+
+GNN vs XGBoost on the same held-out repositories (single 70/15/15 split), with and without developer nodes:
+
+| Task | XGBoost | GNN + developer nodes | GNN without developer nodes |
+|---|---|---|---|
+| `chat_followup` (ROC-AUC) | 0.674 | 0.625 | 0.599 |
+| `chat_code_yield` (R²) | 0.241 | 0.441 | 0.539 |
+| `pr_merged` (ROC-AUC) | 0.739 | 0.601 | 0.602 |
+| `pr_churn` (R²) | 0.220 | 0.080 | -0.030 |
+
+Single hold-out splits are noisy (a different xgboost version moved the code-yield hold-out R² from 0.35 to 0.24 while
+its 5-fold CV changed by only 0.02), so the grouped CV table above is the primary result.
 
 *For complete architecture, theoretical foundation, and the pending socio-technical survey integration, see [MMSTV_SYSTEM_DOCUMENTATION_AND_ROADMAP.md](MMSTV_SYSTEM_DOCUMENTATION_AND_ROADMAP.md).*
 
@@ -219,20 +241,46 @@ Real empirical results from grouped 5-fold cross-validation by repository (`mode
 - **GH Archive covers only the hours you download,** and repo-level activity describes that window, not the exact days around each chat.
 - **Prompt features are rule-based.** They are transparent but crude (for example, intent is detected by keywords).
 - **Free-typed prompts** in the "Try a prompt" tab have no repo, language or date, so those inputs are treated as missing.
+- **Survey layer:** results depend on collecting enough responses (target 100-200 from 20-50 teams). Until then the
+  Team Health tab shows the deterministic PVI formula and management prescriptions, but no defect-risk percentage.
+- **Survey participants are not in DevGPT**, so the human layer is evaluated on the cohort's own repositories; the public
+  tables gain `hum_*` values only where a respondent happens to appear in DevGPT.
 
 ---
 
-## 8. Adding the human layer later
+## 8. Running the socio-technical (human) layer
 
-The code is built so survey data can be added without changing the models.
+Everything below is implemented; only the responses have to come from real participants.
 
-1. Make a table of human features keyed by `author` or `repo`, with **every feature column starting with `hum_`**
-   (for example `hum_vroom_E`, `hum_mlq_transformational`, `hum_span_of_control`).
-2. Merge it into the chat or PR table with `attach_human_features(...)` from `mmstv/fusion/extension.py`.
-3. XGBoost and the GNN pick up every `hum_*` column automatically (`EXTRA_FEATURE_PREFIXES` in `mmstv/config.py`).
-4. To predict a new target, add an entry to `TASKS` in `mmstv/models/common.py`.
+1. **Create the Google Form.** `python scripts/make_google_form.py` writes `survey/create_google_form.gs`. Paste it into
+   [script.google.com](https://script.google.com) and run `createMmstvForm()`; it builds the whole form (consent question,
+   5 sections, 29 items). A readable copy for the ethics application is in `survey/questionnaire.md`. Every question title
+   starts with its item code (e.g. `VROOM_E1:`), which is how the processor reads the export. The item set merges the
+   short form in the project brief with the extra roadmap items so that every scale has at least 3 items.
+2. **Collect responses** (target N = 100-200, 20-50 teams), then export them as CSV to `data/raw/survey/responses.csv`.
+3. **Process the survey:** `python scripts/process_survey.py`. It drops no-consent, duplicate, incomplete and
+   straight-lined responses, reverse-scores negative items, reports Cronbach's alpha (with alpha-if-item-deleted),
+   exploratory factor analysis (varimax) and Harman's single-factor test, and writes `hum_*` features and `y_*` labels to
+   `data/processed/survey_features.parquet` (+ `survey_report.json`).
+4. **Mine the teams' repositories:** `set GITHUB_TOKEN=...` then `python scripts/fetch_team_repos.py`. Commits (with line
+   counts), PRs (size, reviews, time to first review), CI runs and bug issues become developer-level `coh_*` and team-level
+   `coh_repo_*` features, including objective span-of-control measures (PRs per reviewer, share of reviews done by the top
+   reviewer) and bug-fix commits.
+5. **Fuse, train and evaluate:** `python run_pipeline.py --steps cohort,fuse,xgb,gnn,benchmark`
+   - `cohort` joins survey + telemetry per respondent, pseudonymises handles (salted SHA-256), and computes the
+     **Calibrated Project Velocity Index** `PVI = ln(1 + churn * (0.15 + 0.85 v))` where `v` is verification effort.
+   - `fuse` attaches survey features to DevGPT chats (on `author`) and PRs (on `repo`) where they overlap. Several respondents
+     per key are averaged first, so technical rows are never duplicated.
+   - `xgb`/`gnn` train `proj_velocity` and `code_defect_risk` (team-grouped CV; the GNN gets developer nodes with survey vectors).
+   - `benchmark` writes `models_out/socio_technical/benchmark.json`: technical-only vs human-only vs fused models under
+     20x repeated team-grouped CV (hypothesis H6), Spearman tests and OLS with team-clustered standard errors (H2-H5),
+     whether PVI tracks reported velocity better than raw churn, and the interpretable logistic CDRS used by the dashboard.
+6. **Dashboard:** the **Team socio-technical health** tab has a what-if simulator (Vroom E/I/V, verification, leadership,
+   span of control -> M, v, PVI, CDRS once calibrated), rule-based management prescriptions, and the cohort results.
 
-Note that `author` in DevGPT is a public GitHub username. Check privacy and ethics rules before linking it to survey responses.
+`python tests/smoke_test_layer2.py` runs steps 3-5 end to end on fake data in a temporary folder and checks that a planted
+effect is recovered. `author` in DevGPT is a public GitHub username; survey handles are personal data: keep
+`data/raw/survey` and the survey-derived tables out of version control (see `.gitignore`).
 
 ---
 
@@ -246,40 +294,40 @@ requirements-viewer.txt    just what the dashboard needs
 scripts/
   download_devgpt.py       download DevGPT from Zenodo
   download_gharchive.py    stream GH Archive hours, keep only DevGPT repos
+  make_google_form.py      instrument -> Google Apps Script form + questionnaire.md
+  process_survey.py        Google Form CSV -> validated hum_* features + psychometric report
+  fetch_team_repos.py      GitHub API pulls of the survey teams' repositories -> coh_* features
+survey/                    generated create_google_form.gs and questionnaire.md
+tests/smoke_test_layer2.py synthetic end-to-end test of the human layer (temporary folder only)
 mmstv/
   config.py                paths and constants
   explain.py               plain-English explanations
-  data/                    devgpt.py, gharchive.py
+  data/                    devgpt.py, gharchive.py, cohort_github.py
+  survey/                  instrument.py (single item definition), psychometrics.py
   features/                prompt_features.py, build_dataset.py
-  models/                  common.py (tasks), xgb_model.py, gnn_model.py
-  fusion/extension.py      hook for the human layer
+  models/                  common.py (tasks), xgb_model.py, gnn_model.py, benchmark.py (uplift, hypotheses, CDRS)
+  fusion/extension.py      late fusion, cohort table, PVI
 data/raw/                  downloaded datasets (not committed)
 data/processed/            tables built by the pipeline
 models_out/                trained models and results, one folder per task
+paper/                     research paper drafts (PDF, DOCX), templates, and figure generation scripts
 ```
 
 ---
 
 ## 10. For the person publishing this repository
 
-Add a `.gitignore`:
-
-```
-data/raw/
-data/processed/turns.parquet
-.venv/
-__pycache__/
-```
+The `.gitignore` in the repository already excludes raw data, `turns.parquet` and every survey-derived table.
 
 - Commit `data/processed/` (except `turns.parquet`) and `models_out/` so that visitors can use Path A without downloading anything.
 - GitHub rejects single files over 100 MB. Check file sizes before pushing.
-- Create `requirements-viewer.txt` as a copy of `requirements.txt` **without `torch`**. The dashboard does not import PyTorch, and it is the largest install.
+- `requirements-viewer.txt` is `requirements.txt` **without `torch`**: the dashboard does not import PyTorch, the largest install.
 - The processed files contain real prompts and answers from DevGPT. Keep the credit below in the repository.
 
 ---
 
 ## 11. Credits
 
-- **DevGPT:** Xiao, T., Treude, C., Hata, H., Matsumoto, K. *DevGPT: Studying Developerâ€“ChatGPT Conversations.* MSR 2024.
+- **DevGPT:** Xiao, T., Treude, C., Hata, H., Matsumoto, K. *DevGPT: Studying Developer–ChatGPT Conversations.* MSR 2024.
   Data on Zenodo, licensed CC BY 4.0. Project page: https://github.com/NAIST-SE/DevGPT
 - **GH Archive:** https://www.gharchive.org/ (public GitHub event data).

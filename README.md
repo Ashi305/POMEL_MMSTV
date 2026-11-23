@@ -6,8 +6,7 @@ This project analyses real developer–ChatGPT conversations (DevGPT) together w
 It trains XGBoost and graph-neural-network (GNN) models on that data and shows everything in a Streamlit dashboard
 with plain-English explanations aimed at non-technical readers.
 
-- Only real data is used. Nothing is simulated or synthetic (the one exception is `tests/smoke_test_layer2.py`, which
-  generates clearly-labelled fake responses in a temporary folder purely to test the code).
+- Only real data is used. Nothing is simulated or synthetic .
 - **Layer 1, technical telemetry** (DevGPT + GH Archive): implemented and trained; results in section 6.
 - **Layer 2, human calibration** (survey on Vroom's expectancy theory, MLQ leadership and span of control, plus the survey
   teams' own GitHub repositories): fully implemented (form generator, psychometrics, repo mining, fusion, velocity and

@@ -56,7 +56,7 @@ chats, prs, arts, gh, info = load("chats"), load("prs"), load("artifacts"), load
 st.title("MMSTV · multi-modal socio-technical verification")
 st.caption("How developers write prompts after 2022, how that relates to what happens on GitHub, and how motivation "
            "and leadership change whether AI-generated code is verified. Real data only: DevGPT + GH Archive for the "
-           "technical layer, the course survey + the teams' repositories for the human layer.")
+           "public technical layer and an anonymous team-code survey for the human layer.")
 
 if chats is None:
     st.error("No processed data found yet.")
@@ -434,7 +434,6 @@ with tab_h:
         note("No survey responses processed yet. Steps: generate the form with "
              "<code>python scripts/make_google_form.py</code>, collect responses, export the CSV to "
              "<code>data/raw/survey/responses.csv</code>, then run <code>python scripts/process_survey.py</code>, "
-             "<code>python scripts/fetch_team_repos.py</code> and "
              "<code>python run_pipeline.py --steps cohort,xgb,gnn,benchmark</code>.")
     else:
         rep = json.loads(rep_p.read_text())
@@ -451,7 +450,7 @@ with tab_h:
         st.caption("Cronbach's alpha >= 0.70 is the usual threshold for a reliable scale. Means are on the 1-5 scale.")
         if coh_p.exists():
             coh = pd.read_parquet(coh_p)
-            team = coh.groupby("repo").agg(respondents=("author", "size"), M=("hum_vroom_M", "mean"),
+            team = coh.groupby("team_code").agg(respondents=("team_code", "size"), M=("hum_vroom_M", "mean"),
                                            verification=("hum_verify_effort", "mean"), PVI=("pvi", "mean"),
                                            raw_log_churn=("raw_log_churn", "mean"), reported_velocity=("y_velocity", "mean"),
                                            defects_3plus=("y_defect", "mean")).reset_index()
@@ -460,11 +459,11 @@ with tab_h:
                 o = pd.read_parquet(oof_p).rename(columns={"pred": "CDRS (out-of-fold)"})
                 team = team.merge(coh[["unit_id", "repo"]].merge(o[["unit_id", "CDRS (out-of-fold)"]], on="unit_id")
                                   .groupby("repo")["CDRS (out-of-fold)"].mean().reset_index(), on="repo", how="left")
-            st.markdown("**Teams (pseudonymised)**")
+            st.markdown("**Anonymous teams**")
             st.dataframe(team.round(3), hide_index=True, width="stretch")
             if team["PVI"].notna().any():
                 st.plotly_chart(px.scatter(team, x="raw_log_churn", y="PVI", size="respondents", color="verification",
-                                           hover_name="repo", color_continuous_scale="Teal",
+                                           hover_name="team_code", color_continuous_scale="Teal",
                                            title="Raw churn vs calibrated velocity (colour = verification effort)"),
                                 width="stretch")
                 plain("Teams below the diagonal produce code faster than they verify it: their raw churn overstates progress.")

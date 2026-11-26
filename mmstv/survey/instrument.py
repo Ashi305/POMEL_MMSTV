@@ -50,9 +50,8 @@ VELOCITY = ["Ahead of schedule", "On schedule", "Slightly delayed", "Significant
 
 ITEMS: list[Item] = [
     # ---- S1 identity (join keys) ----
-    Item("ID_GH", "S1", "GitHub username / handle", "text",
-         help="e.g. octocat. Used only to join your team's code telemetry with survey features; replaced by a hash after joining."),
-    Item("ID_REPO", "S1", "Project / repository name or URL", "text", help="e.g. github.com/org/project-repo"),
+    Item("ID_TEAM", "S1", "Anonymous team code", "text",
+         help="Use a random code supplied by the research coordinator. Do not enter a name or GitHub handle."),
     Item("ID_ROLE", "S1", "Primary technical role in the team", "choice", choices=ROLES),
     Item("ID_SIZE", "S1", "Active team size", "choice", choices=TEAM_SIZES),
     # ---- S2 AI reliance / verification effort ----
@@ -133,6 +132,6 @@ FORM_TITLE = "Generative AI in Software Engineering: Developer Verification & Te
 FORM_DESCRIPTION = (
     "This academic study explores how developers interact with generative AI tools (ChatGPT, GitHub Copilot, Cursor) "
     "and how individual motivation and team leadership influence code verification and software delivery. "
-    "Participation is voluntary. Your responses are confidential, your GitHub handle is replaced by a hash after it has "
-    "been linked to repository data, and results are reported only in aggregate. "
+    "Participation is voluntary. Your responses are anonymous, no GitHub username or repository URL is collected, "
+    "and results are reported only in aggregate. "
     "Rating questions use 1 = Strongly Disagree ... 5 = Strongly Agree.")

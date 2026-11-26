@@ -38,33 +38,21 @@ def _likert(v):
     return float(m.group(0)) if m else np.nan
 
 
-def normalize_repo(v) -> str | None:
-    """'https://github.com/Org/Repo.git' / 'github.com/org/repo' / 'org/repo' -> 'org/repo' (lower case)."""
+def normalize_team_code(v) -> str | None:
+    """Keep only a non-identifying team code; never accept names or URLs."""
     if pd.isna(v) or not str(v).strip():
         return None
-    s = str(v).strip().lower()
-    s = re.sub(r"^(https?://)?(www\.)?github\.com/", "", s)
-    s = s.split("?")[0].split("#")[0].strip("/")
-    s = re.sub(r"\.git$", "", s)
-    parts = [p for p in s.split("/") if p]
-    return "/".join(parts[:2]) if len(parts) >= 2 else (parts[0] if parts else None)
-
-
-def normalize_handle(v) -> str | None:
-    if pd.isna(v) or not str(v).strip():
-        return None
-    s = str(v).strip().lower()
-    s = re.sub(r"^(https?://)?(www\.)?github\.com/", "", s).lstrip("@").strip("/")
-    return s.split("/")[0] or None
+    s = re.sub(r"[^A-Za-z0-9_-]", "", str(v).strip())
+    return s.upper()[:32] or None
 
 
 def parse_responses(raw: pd.DataFrame) -> pd.DataFrame:
     """Return one row per response with item-code columns, numeric Likert values and normalised join keys."""
     cmap = map_columns(raw)
-    missing_ids = [c for c in ("ID_GH", "ID_REPO") if c not in cmap.values()]
+    missing_ids = [c for c in ("ID_TEAM",) if c not in cmap.values()]
     if missing_ids:
         raise ValueError(f"Survey export is missing the join-key questions {missing_ids}. "
-                         "Question titles must start with their item code, e.g. 'ID_GH: GitHub username'.")
+                         "Question titles must start with their item code, e.g. 'ID_TEAM: Anonymous team code'.")
     df = raw.rename(columns=cmap)[[c for c in cmap.values()]].copy()
     df = df.loc[:, ~df.columns.duplicated()]
     for c in LIKERT_CODES:
@@ -76,8 +64,7 @@ def parse_responses(raw: pd.DataFrame) -> pd.DataFrame:
     for c, mapping in ORDINAL.items():
         if c in df:
             df[c] = df[c].map(lambda v: mapping.get(str(v).strip(), np.nan) if pd.notna(v) else np.nan)
-    df["author"] = df["ID_GH"].map(normalize_handle)
-    df["repo"] = df["ID_REPO"].map(normalize_repo)
+    df["team_code"] = df["ID_TEAM"].map(normalize_team_code)
     if "timestamp" in df:
         df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
     return df
@@ -92,13 +79,10 @@ def clean(df: pd.DataFrame, drop_straightliners: bool = True, min_likert_answere
         d = d[d["consent"].astype(str).str.strip().str.lower().str.startswith("yes")]
         log["dropped_no_consent"] = int(len(df) - len(d))
     n = len(d)
-    d = d[d["author"].notna() & d["repo"].notna()].copy()
+    d = d[d["team_code"].notna()].copy()
     log["dropped_missing_keys"] = int(n - len(d))
     if "timestamp" in d:                                   # keep a respondent's latest submission
         d = d.sort_values("timestamp")
-    n = len(d)
-    d = d.drop_duplicates(subset=["author", "repo"], keep="last")
-    log["dropped_duplicates"] = int(n - len(d))
     n = len(d)
     d = d[d[likert].notna().mean(1) >= min_likert_answered]
     log["dropped_incomplete"] = int(n - len(d))
@@ -192,7 +176,7 @@ def _scale(d, con):
 
 def compute_features(d: pd.DataFrame) -> pd.DataFrame:
     """hum_* features (paper eq. 3-5) and outcome labels. Expects reverse-scored items."""
-    out = pd.DataFrame({"author": d["author"], "repo": d["repo"]})
+    out = pd.DataFrame({"team_code": d["team_code"]})
     out["hum_vroom_E"] = _scale(d, "vroom_E") / 5.0
     out["hum_vroom_I"] = _scale(d, "vroom_I") / 5.0
     out["hum_vroom_V"] = _scale(d, "vroom_V") / 5.0
@@ -236,7 +220,7 @@ def process(raw: pd.DataFrame, drop_straightliners: bool = True) -> tuple[pd.Dat
         "scales_below_threshold": rel.loc[rel["alpha_ok"] == False, "construct"].tolist() if len(rel) else [],  # noqa: E712
         "efa": efa(scored),
         "harman": harman_single_factor(scored),
-        "n_teams": int(feats["repo"].nunique()),
+        "n_teams": int(feats["team_code"].nunique()),
         "descriptives": feats.filter(regex="^(hum_|y_)").describe().round(4).to_dict(),
     }
     return feats, report

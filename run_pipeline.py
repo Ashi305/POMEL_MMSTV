@@ -3,15 +3,13 @@
 Technical layer (public data):
     python run_pipeline.py --steps build,xgb,gnn
 Socio-technical layer (after the Google Form closes):
-    python scripts/process_survey.py --csv data/raw/survey/responses.csv     (or --steps survey)
-    python scripts/fetch_team_repos.py
-    python run_pipeline.py --steps cohort,fuse,xgb,gnn,benchmark
+    python scripts/process_survey.py --csv data/raw/survey/responses.csv
+    python run_pipeline.py --steps cohort,xgb,gnn,benchmark
 
 Steps
   build      DevGPT + GH Archive -> data/processed/{chats,prs,...}.parquet
   survey     Google Form CSV -> survey_features.parquet + survey_report.json
-  cohort     survey_features + cohort_github -> cohort.parquet (pseudonymised; PVI and labels)
-  fuse       attach survey features to DevGPT chats (author) and PRs (repo) where they overlap
+  cohort     survey_features -> anonymous-team cohort.parquet (PVI and labels)
   xgb, gnn   train every task whose table exists (DevGPT tasks and the cohort tasks)
   benchmark  technical-only vs fused uplift, hypotheses H2-H5, PVI validation, logistic CDRS
 """
@@ -36,7 +34,6 @@ def main():
     ap.add_argument("--gnn-ablation", action="store_true",
                     help="also train the GNN without developer nodes and save gnn_results_nodev.json")
     ap.add_argument("--defect-label", choices=["survey", "mined"], default="survey")
-    ap.add_argument("--salt", default="mmstv", help="salt for pseudonymising GitHub handles in the cohort table")
     ap.add_argument("--repeats", type=int, default=20, help="repeated grouped-CV runs in the benchmark")
     a = ap.parse_args()
     steps = a.steps.split(",")
@@ -52,24 +49,9 @@ def main():
         sf = C.PROC / "survey_features.parquet"
         if not sf.exists():
             raise SystemExit("cohort step needs data/processed/survey_features.parquet (run the survey step first)")
-        gh = C.PROC / "cohort_github.parquet"
-        cohort = build_cohort(pd.read_parquet(sf), pd.read_parquet(gh) if gh.exists() else None,
-                              defect_label=a.defect_label, salt=a.salt)
+        cohort = build_cohort(pd.read_parquet(sf), defect_label=a.defect_label)
         cohort.to_parquet(C.PROC / "cohort.parquet")
-        print(f"- cohort: {len(cohort)} respondents, {cohort['repo'].nunique()} teams, "
-              f"GitHub-matched: {int(cohort.get('coh_matched', pd.Series([0])).sum())}")
-    if "fuse" in steps:
-        from mmstv.fusion.extension import fuse_public
-        sf = C.PROC / "survey_features.parquet"
-        if sf.exists():
-            ch = pd.read_parquet(C.PROC / "chats.parquet")
-            pr = pd.read_parquet(C.PROC / "prs.parquet") if (C.PROC / "prs.parquet").exists() else None
-            res = fuse_public(ch, pr, pd.read_parquet(sf))
-            for t in ("chats", "prs"):
-                if res.get(f"{t}_matched"):
-                    res[t].to_parquet(C.PROC / f"{t}_fused.parquet")
-            print(f"- fuse: DevGPT chats matched={res.get('chats_matched', 0)}, PRs matched={res.get('prs_matched', 0)}"
-                  " (fused tables are written only when there is overlap)")
+        print(f"- cohort: {len(cohort)} respondents, {cohort['team_code'].nunique()} anonymous teams")
 
     def table(t):
         for f in (C.PROC / f"{t}_fused.parquet", C.PROC / f"{t}.parquet"):
@@ -105,7 +87,7 @@ def main():
         if rep.exists():
             info["survey_n"] = json.loads(rep.read_text())["cleaning"]["n_clean"]
         if (C.PROC / "cohort.parquet").exists():
-            info["cohort_teams"] = int(pd.read_parquet(C.PROC / "cohort.parquet")["repo"].nunique())
+            info["cohort_teams"] = int(pd.read_parquet(C.PROC / "cohort.parquet")["team_code"].nunique())
         info_p.write_text(json.dumps(info, indent=2))
 
 

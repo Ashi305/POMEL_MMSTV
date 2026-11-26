@@ -3,7 +3,7 @@
     python scripts/process_survey.py --csv data/raw/survey/responses.csv
 
 Writes
-  data/processed/survey_features.parquet   one row per respondent: author, repo, hum_* features, y_* labels
+  data/processed/survey_features.parquet   one row per respondent: anonymous team_code, hum_* features, y_* labels
   data/processed/survey_report.json         cleaning log, Cronbach's alpha per scale, EFA loadings, Harman test
 
 Export the responses from Google Forms (Responses -> Download responses (.csv)). Question titles must start with

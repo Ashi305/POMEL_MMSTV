@@ -41,8 +41,8 @@ TASKS = {
     "proj_velocity": dict(
         title="Team milestone velocity (survey cohort)", table="cohort", target="y_velocity", kind="reg",
         prefixes=COHORT_PREFIXES, exclude=[],
-        desc="Predicts the team's milestone pace (OUTCOME_VELOCITY: 0 = significantly delayed ... 3 = ahead of "
-             "schedule) from the team repository's GitHub telemetry (coh_*) and the survey constructs (hum_*)."),
+        desc="Predicts the anonymous team's milestone pace (OUTCOME_VELOCITY: 0 = significantly delayed ... 3 = ahead of "
+             "schedule) from the survey constructs (hum_*)."),
     "code_defect_risk": dict(
         title="Code Defect Risk (survey cohort)", table="cohort", target="y_defect", kind="clf",
         prefixes=COHORT_PREFIXES, exclude=[],
@@ -70,7 +70,12 @@ def get_xy(df: pd.DataFrame, task: dict):
 
 
 def groups_of(d: pd.DataFrame) -> np.ndarray:
-    g = d["repo"].astype(object).where(d["repo"].notna(), None) if "repo" in d else pd.Series([None] * len(d))
+    if "team_code" in d:
+        g = d["team_code"].astype(object).where(d["team_code"].notna(), None)
+    elif "repo" in d:
+        g = d["repo"].astype(object).where(d["repo"].notna(), None)
+    else:
+        g = pd.Series([None] * len(d))
     return np.array([x if x is not None else f"_na_{i}" for i, x in enumerate(g)])
 
 

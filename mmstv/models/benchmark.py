@@ -58,7 +58,7 @@ def uplift(cohort: pd.DataFrame, task_name: str, repeats: int = 20, k: int = 5) 
     d, feats_all = get_xy(cohort, task)
     if len(d) < 30:
         return {"task": task_name, "skipped": f"only {len(d)} labelled respondents (need >= 30)"}
-    groups = d["repo"].astype(str).values
+    groups = d["team_code"].astype(str).values if "team_code" in d else d["repo"].astype(str).values
     k = max(2, min(k, len(np.unique(groups))))
     kind = task["kind"]
     y = d[task["target"]].values.astype(float)
@@ -95,7 +95,7 @@ def _spearman(d, x, y):
     return {"x": x, "y": y, "rho": float(r), "p": float(p), "n": int(len(s))}
 
 
-def ols_clustered(d: pd.DataFrame, y: str, xs: list[str], cluster: str = "repo") -> dict | None:
+def ols_clustered(d: pd.DataFrame, y: str, xs: list[str], cluster: str = "team_code") -> dict | None:
     """OLS on standardised predictors with cluster-robust (CR1) standard errors by team."""
     s = d[[y, cluster] + xs].dropna()
     G = s[cluster].nunique()
@@ -140,17 +140,18 @@ def hypothesis_tests(c: pd.DataFrame) -> dict:
 
 
 def pvi_validation(c: pd.DataFrame, n_boot: int = 2000) -> dict:
-    s = c[["pvi", "raw_log_churn", "y_velocity", "repo"]].dropna()
+    group_col = "team_code" if "team_code" in c else "repo"
+    s = c[["pvi", "raw_log_churn", "y_velocity", group_col]].dropna()
     if len(s) < 15:
         return {"skipped": f"only {len(s)} respondents with churn, verification effort and velocity"}
     r_pvi = stats.spearmanr(s["pvi"], s["y_velocity"])[0]
     r_raw = stats.spearmanr(s["raw_log_churn"], s["y_velocity"])[0]
     rng = np.random.default_rng(C.SEED)
-    teams = s["repo"].unique()
+    teams = s[group_col].unique()
     diffs = []
     for _ in range(n_boot):                       # cluster bootstrap over teams
         pick = rng.choice(teams, len(teams), replace=True)
-        b = pd.concat([s[s["repo"] == t] for t in pick])
+        b = pd.concat([s[s[group_col] == t] for t in pick])
         if b["y_velocity"].nunique() > 1:
             diffs.append(stats.spearmanr(b["pvi"], b["y_velocity"])[0] - stats.spearmanr(b["raw_log_churn"], b["y_velocity"])[0])
     lo, hi = np.nanpercentile(diffs, [2.5, 97.5]) if diffs else (np.nan, np.nan)
@@ -179,7 +180,8 @@ def fit_cdrs(c: pd.DataFrame) -> dict:
 
 def run_all(cohort: pd.DataFrame, repeats: int = 20, verbose: bool = True) -> dict:
     OUT.mkdir(parents=True, exist_ok=True)
-    res = {"n_respondents": int(len(cohort)), "n_teams": int(cohort["repo"].nunique()),
+    team_col = "team_code" if "team_code" in cohort else "repo"
+    res = {"n_respondents": int(len(cohort)), "n_teams": int(cohort[team_col].nunique()),
            "uplift": {t: uplift(cohort, t, repeats) for t in ("proj_velocity", "code_defect_risk")},
            "hypotheses": hypothesis_tests(cohort), "pvi_validation": pvi_validation(cohort), "cdrs_logistic": fit_cdrs(cohort)}
     (OUT / "benchmark.json").write_text(json.dumps(res, indent=2, default=float))

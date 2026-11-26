@@ -24,8 +24,7 @@ C.PROC.mkdir(parents=True)
 
 from mmstv.survey.instrument import ITEMS, LIKERT, BUGS, REWORK, VELOCITY, ROLES, TEAM_SIZES  # noqa: E402
 from mmstv.survey.psychometrics import process  # noqa: E402
-from mmstv.data.cohort_github import aggregate  # noqa: E402
-from mmstv.fusion.extension import attach_human_features, build_cohort  # noqa: E402
+from mmstv.fusion.extension import build_cohort  # noqa: E402
 from mmstv.models import benchmark, xgb_model, gnn_model  # noqa: E402
 
 benchmark.OUT = C.MODELS / "socio_technical"
@@ -52,10 +51,8 @@ def synth_responses(n_teams=40, per_team=4):
                     mu = -mu
                 if it.kind == "likert":
                     r[title] = lik(mu)
-                elif it.code == "ID_GH":
-                    r[title] = f"@Dev{t}_{m}"
-                elif it.code == "ID_REPO":
-                    r[title] = f"https://github.com/Uni/Team{t}.git"
+                elif it.code == "ID_TEAM":
+                    r[title] = f"TEAM{t}"
                 elif it.code == "ID_ROLE":
                     r[title] = ROLES[m % len(ROLES)]
                 elif it.code == "ID_SIZE":
@@ -74,44 +71,19 @@ def synth_responses(n_teams=40, per_team=4):
     return pd.DataFrame(rows)
 
 
-def synth_repo(t, per_team=4):
-    commits, prs = [], []
-    for m in range(per_team):
-        for k in range(int(rng.integers(5, 30))):
-            commits.append(dict(sha=f"{t}{m}{k}", login=f"Dev{t}_{m}", date=f"2026-09-{1 + k % 28:02d}T10:00:00Z",
-                                message=("fix crash in parser" if rng.random() < 0.2 else "add feature"), parents=1,
-                                additions=int(rng.integers(5, 400)), deletions=int(rng.integers(0, 100))))
-        for k in range(int(rng.integers(1, 6))):
-            prs.append(dict(number=len(prs) + 1, login=f"Dev{t}_{m}", created_at="2026-09-02T10:00:00Z",
-                            merged_at="2026-09-03T10:00:00Z" if rng.random() < 0.8 else None, closed_at=None,
-                            additions=int(rng.integers(10, 900)), deletions=int(rng.integers(0, 200)), changed_files=3,
-                            commits=2, reviews=[dict(login=f"Dev{t}_0", state="APPROVED",
-                                                     submitted_at="2026-09-02T20:00:00Z")]))
-    return {"repo": f"Uni/Team{t}", "commits": commits, "prs": prs,
-            "workflow_runs": [dict(conclusion=rng.choice(["success", "failure"])) for _ in range(10)], "bug_issues": []}
-
-
 def main():
     raw = synth_responses()
     feats, report = process(raw)
     cl = report["cleaning"]
-    assert cl["dropped_no_consent"] == 1 and cl["dropped_duplicates"] >= 1, cl
-    assert feats["repo"].str.fullmatch(r"uni/team\d+").all() and feats["author"].str.startswith("dev").all()
+    assert cl["dropped_no_consent"] == 1, cl
+    assert feats["team_code"].str.fullmatch(r"TEAM\d+").all()
     rel = {r["construct"]: r["alpha"] for r in report["reliability"]}
     assert rel["vroom_E"] > 0.6 and rel["mlq_transformational"] > 0.6, rel
     assert feats["hum_vroom_M"].between(0, 1).all() and feats["hum_verify_effort"].between(0, 1).all()
 
-    gh = pd.concat([aggregate(synth_repo(t)) for t in range(40)], ignore_index=True)
-    assert {"coh_repo_top_reviewer_share", "coh_fix_commit_share", "churn_total"} <= set(gh.columns)
-
-    # attach_human_features must never duplicate technical rows, even with several respondents per repo
-    tech = pd.DataFrame({"repo": ["Uni/Team1", "uni/team1", "x/y"], "unit_id": [1, 2, 3]})
-    fused = attach_human_features(tech, feats, on="repo")
-    assert len(fused) == 3 and fused["hum_vroom_E"].notna().sum() == 2
-
-    cohort = build_cohort(feats, gh)
-    assert cohort["coh_matched"].mean() > 0.9 and cohort["pvi"].notna().all()
-    assert not cohort["author"].str.startswith("dev").any(), "handles must be pseudonymised"
+    cohort = build_cohort(feats)
+    assert cohort["team_code"].nunique() == 40
+    assert "team_code" in cohort and "repo" not in cohort
     cohort.to_parquet(C.PROC / "cohort.parquet")
 
     cv = xgb_model.run_task("code_defect_risk", cohort, verbose=False)
@@ -119,14 +91,13 @@ def main():
     assert any(f.startswith("hum_") for f in json.loads((C.MODELS / "code_defect_risk" / "features.json").read_text()))
     xgb_model.run_task("proj_velocity", cohort, verbose=False)
     g = gnn_model.run_task("code_defect_risk", cohort, epochs=60, verbose=False)
-    assert g["n_developer_nodes"] > 100 and g["human_features_on_dev_nodes"] > 5
+    assert g["n_units"] == len(cohort)
 
     res = benchmark.run_all(cohort, repeats=3, verbose=False)
     up = res["uplift"]["code_defect_risk"]
-    assert up["scores"]["fused"]["mean"] > up["scores"]["technical"]["mean"], up   # planted human effect is found
+    assert "human" in up["scores"] and up["scores"]["human"]["mean"] > 0.5, up
     coef = res["cdrs_logistic"]["coef"]
     assert coef["hum_team_mlq_transformational"] < 0 and coef["hum_team_span_of_control"] > 0, coef
-    assert "rho_pvi_velocity" in res["pvi_validation"]
 
     sys.argv = ["make_google_form.py"]
     import importlib.util

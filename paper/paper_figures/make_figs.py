@@ -25,12 +25,12 @@ box(0.2, 7.3, 4.6, 2.7, "Layer 1: Technical telemetry",
     "DevGPT chats (11,634)\nGH Archive events (851 repos)\nPrompt features, TF-IDF+SVD,\n8 k-means archetypes,\nPR size & AI-code ratio", LIGHT)
 box(5.2, 7.3, 4.6, 2.7, "Layer 2: Human calibration",
     "Google Form survey (Likert 1-5)\nVroom E, I, V and M = E x I x V\nMLQ transformational /\npassive leadership,\nspan of control, review load", "#e8e8e8")
-box(0.2, 5.0, 9.6, 1.6, "Late-fusion join (mmstv/fusion/extension.py)",
-    "author = GitHub username (chats),  repo = project repository (PRs)\nall survey constructs enter as hum_* columns", "white")
-box(0.2, 2.4, 4.6, 1.9, "XGBoost + Tree SHAP", "GroupKFold by repository\n(5 folds), explainable\nfeature attributions", LIGHT)
-box(5.2, 2.4, 4.6, 1.9, "GraphSAGE GNN", "unit-repo-language-intent-\ndeveloper graph, 5-NN prompt\nedges, survey vectors on devs", LIGHT)
+box(0.2, 5.0, 9.6, 1.6, "Behavioral Alignment & Late Fusion (backend/2_fuse_and_train_cohort.py)",
+    "100% anonymous S1-S4 constructs + optional ID_TEAM passphrase\nmatched to Stage-1 DevGPT empirical priors (zero PII / zero GitHub scraping)", "white")
+box(0.2, 2.4, 4.6, 1.9, "XGBoost + Tree SHAP", "GroupKFold by anonymous team\n(5 folds), explainable\nfeature attributions", LIGHT)
+box(5.2, 2.4, 4.6, 1.9, "Behavioral Archetypes", "4-cluster KMeans + XGBoost\nSHAP archetype classifier\non 154-respondent cohort", LIGHT)
 box(0.2, 0.1, 9.6, 1.6, "Managerial outputs",
-    "Calibrated Project Velocity Index (PVI)  |  Code Defect Risk Score (CDRS)\nplain-English explanations in a Streamlit dashboard", "white")
+    "Calibrated Project Velocity Index (PVI)  |  Code Defect Risk Score (CDRS)\nplain-English SHAP diagnostics in Streamlit dashboard", "white")
 for xx in (2.5, 7.5):
     arrow(xx, 7.3, xx, 6.75); arrow(xx, 5.0, xx, 4.45); arrow(xx, 2.4, xx, 1.85)
 fig.tight_layout(pad=0.1); fig.savefig(OUT / "fig1_architecture.png", dpi=300); plt.close(fig)

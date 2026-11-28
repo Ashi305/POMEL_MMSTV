@@ -1,226 +1,403 @@
-"""Psychometric processing of the MMSTV survey: parse -> clean -> reverse-score -> reliability -> validity -> hum_* features.
+"""Self-contained psychometric processing & anonymization pipeline for the MMSTV survey.
 
-Nothing here invents data. Every number is computed from the responses that are passed in.
+Reads the raw Google Form CSV export (`responses.csv`), strips all PII/URLs
+(`Unnamed: 29` handles and `Unnamed: 30` repo URLs after factorizing teams into
+anonymous `team_01`..`team_36` group IDs), computes reverse-scored items,
+Cronbach's alpha reliability, Harman's single-factor PCA test, varimax EFA,
+literature-grounded `hum_*` constructs, and Section S5 `y_*` ground-truth targets.
 """
 from __future__ import annotations
 
 import re
+from typing import Any
 
 import numpy as np
 import pandas as pd
+from sklearn.decomposition import FactorAnalysis, PCA
 
-from mmstv.survey.instrument import BY_CODE, CONSTRUCTS, LIKERT_CODES, ORDINAL, REVERSED, SINGLE_FEATURES
+ALPHA_THRESHOLD = 0.70  # Nunnally (1978)
 
-ALPHA_OK = 0.70          # Nunnally (1978) acceptance threshold
-CODE_RE = re.compile(r"^\s*([A-Z][A-Z0-9_]+[A-Z0-9])\s*[:\-–]")
+EXPECTED_ITEM_CODES = (
+    "CONSENT",
+    "ID_ROLE",
+    "ID_SIZE",
+    "ID_TEAM",
+    "GENAI_FREQ",
+    "GENAI_PROMPT_DETAIL",
+    "GENAI_VERIFY_TIME",
+    "GENAI_PASTE_RAW",
+    "VROOM_E1",
+    "VROOM_E2",
+    "VROOM_E3",
+    "VROOM_E4",
+    "VROOM_I1",
+    "VROOM_I2",
+    "VROOM_I3",
+    "VROOM_I4",
+    "VROOM_V1",
+    "VROOM_V2",
+    "VROOM_V3",
+    "MLQ_TRANS_1",
+    "MLQ_TRANS_2",
+    "MLQ_TRANS_3",
+    "MLQ_PASSIVE_1",
+    "SPAN_REVIEW_LOAD",
+    "SPAN_BOTTLENECK",
+    "SPAN_LEAD_RATIO",
+    "OUTCOME_REWORK",
+    "OUTCOME_BUGS",
+    "OUTCOME_VELOCITY",
+)
+
+LIKERT_CODES = [
+    "GENAI_FREQ",
+    "GENAI_PROMPT_DETAIL",
+    "GENAI_VERIFY_TIME",
+    "GENAI_PASTE_RAW",
+    "VROOM_E1",
+    "VROOM_E2",
+    "VROOM_E3",
+    "VROOM_E4",
+    "VROOM_I1",
+    "VROOM_I2",
+    "VROOM_I3",
+    "VROOM_I4",
+    "VROOM_V1",
+    "VROOM_V2",
+    "VROOM_V3",
+    "MLQ_TRANS_1",
+    "MLQ_TRANS_2",
+    "MLQ_TRANS_3",
+    "MLQ_PASSIVE_1",
+    "SPAN_REVIEW_LOAD",
+    "SPAN_BOTTLENECK",
+]
+
+REVERSE_CODES = {"GENAI_PASTE_RAW", "MLQ_PASSIVE_1"}
+
+MULTI_ITEM_SCALES = {
+    "VROOM_E": ["VROOM_E1", "VROOM_E2", "VROOM_E3", "VROOM_E4"],
+    "VROOM_I": ["VROOM_I1", "VROOM_I2", "VROOM_I3", "VROOM_I4"],
+    "VROOM_V": ["VROOM_V1", "VROOM_V2", "VROOM_V3"],
+    "MLQ_TRANS": ["MLQ_TRANS_1", "MLQ_TRANS_2", "MLQ_TRANS_3"],
+    "SPAN": ["SPAN_REVIEW_LOAD", "SPAN_BOTTLENECK"],
+    "Verification_v": ["GENAI_VERIFY_TIME", "GENAI_PASTE_RAW"],
+}
+
+EFA_CONSTRUCTS = {
+    "VROOM_E": ["VROOM_E1", "VROOM_E2", "VROOM_E3", "VROOM_E4"],
+    "VROOM_I": ["VROOM_I1", "VROOM_I2", "VROOM_I3", "VROOM_I4"],
+    "VROOM_V": ["VROOM_V1", "VROOM_V2", "VROOM_V3"],
+    "MLQ_TRANS": ["MLQ_TRANS_1", "MLQ_TRANS_2", "MLQ_TRANS_3"],
+    "SPAN": ["SPAN_REVIEW_LOAD", "SPAN_BOTTLENECK"],
+    "Verification_v": ["GENAI_VERIFY_TIME", "GENAI_PASTE_RAW"],
+}
+
+OUTCOME_REWORK_MAP = {"< 10%": 0, "10% - 25%": 1, "26% - 50%": 2, "> 50%": 3}
+OUTCOME_BUGS_MAP = {"0 bugs": 0, "1-2 bugs": 1, "3-5 bugs": 2, "More than 5 bugs": 3}
+OUTCOME_VELOCITY_MAP = {
+    "Significantly delayed": 0,
+    "Slightly delayed": 1,
+    "On schedule": 2,
+    "Ahead of schedule": 3,
+}
+
+_PREFIX_RE = re.compile(r"^\s*([A-Z][A-Z0-9_]*)\s*(?:[:\-–]|$)")
 
 
-# ------------------------------------------------------------------ parsing
+def _parse_likert(val: Any) -> float:
+    if pd.isna(val):
+        return float("nan")
+    if isinstance(val, (int, float, np.integer, np.floating)):
+        v = float(val)
+        return v if 1.0 <= v <= 5.0 else float("nan")
+    m = re.search(r"[1-5]", str(val))
+    return float(m.group(0)) if m else float("nan")
+
+
+def _parse_yesno(val: Any) -> float:
+    if pd.isna(val):
+        return float("nan")
+    s = str(val).strip().lower()
+    if s.startswith("y") or s in {"1", "true"}:
+        return 1.0
+    if s.startswith("n") or s in {"0", "false"}:
+        return 0.0
+    return float("nan")
+
+
+def _parse_team_size(val: Any) -> float:
+    if pd.isna(val):
+        return float("nan")
+    m = re.search(r"(\d+)", str(val))
+    return float(m.group(1)) if m else float("nan")
+
+
 def map_columns(raw: pd.DataFrame) -> dict[str, str]:
-    """Map exported Google-Form column titles ('VROOM_E1: When ...') to item codes."""
-    out = {}
+    """Map raw CSV headers to canonical item codes; flag PII columns explicitly."""
+    mapping: dict[str, str] = {}
+    code_set = set(EXPECTED_ITEM_CODES)
     for col in raw.columns:
-        m = CODE_RE.match(str(col))
-        code = m.group(1) if m else str(col).strip()
-        if code in BY_CODE:
-            out[col] = code
-        elif str(col).strip().lower() in ("timestamp", "zeitstempel", "marca temporal"):
-            out[col] = "timestamp"
-        elif str(col).strip().upper().startswith("CONSENT"):
-            out[col] = "consent"
-    return out
+        s = str(col).strip()
+        if s == "Unnamed: 29":
+            mapping[col] = "_pii_handle"
+            continue
+        if s == "Unnamed: 30":
+            mapping[col] = "_pii_repo_url"
+            continue
+        if s.lower() in {"timestamp", "zeitstempel", "marca temporal"}:
+            mapping[col] = "timestamp"
+            continue
+        m = _PREFIX_RE.match(s)
+        if m and m.group(1) in code_set:
+            mapping[col] = m.group(1)
+            continue
+        # Fallback prefix match
+        for code in EXPECTED_ITEM_CODES:
+            if s.startswith(code):
+                mapping[col] = code
+                break
+    return mapping
 
 
-def _likert(v):
-    if pd.isna(v):
-        return np.nan
-    m = re.search(r"[1-5]", str(v))
-    return float(m.group(0)) if m else np.nan
-
-
-def normalize_team_code(v) -> str | None:
-    """Keep only a non-identifying team code; never accept names or URLs."""
-    if pd.isna(v) or not str(v).strip():
-        return None
-    s = re.sub(r"[^A-Za-z0-9_-]", "", str(v).strip())
-    return s.upper()[:32] or None
-
-
-def parse_responses(raw: pd.DataFrame) -> pd.DataFrame:
-    """Return one row per response with item-code columns, numeric Likert values and normalised join keys."""
+def parse_and_anonymize(raw: pd.DataFrame) -> pd.DataFrame:
+    """Rename columns by prefix, factorize team repo URLs to team_01..team_N, and drop all PII."""
     cmap = map_columns(raw)
-    missing_ids = [c for c in ("ID_TEAM",) if c not in cmap.values()]
-    if missing_ids:
-        raise ValueError(f"Survey export is missing the join-key questions {missing_ids}. "
-                         "Question titles must start with their item code, e.g. 'ID_TEAM: Anonymous team code'.")
-    df = raw.rename(columns=cmap)[[c for c in cmap.values()]].copy()
-    df = df.loc[:, ~df.columns.duplicated()]
-    for c in LIKERT_CODES:
-        if c in df:
-            df[c] = df[c].map(_likert)
-    if "SPAN_LEAD_RATIO" in df:
-        df["SPAN_LEAD_RATIO"] = df["SPAN_LEAD_RATIO"].map(
-            lambda v: np.nan if pd.isna(v) else 1.0 if str(v).strip().lower().startswith("y") else 0.0)
-    for c, mapping in ORDINAL.items():
-        if c in df:
-            df[c] = df[c].map(lambda v: mapping.get(str(v).strip(), np.nan) if pd.notna(v) else np.nan)
-    df["team_code"] = df["ID_TEAM"].map(normalize_team_code)
-    if "timestamp" in df:
-        df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
+    df = raw.rename(columns=cmap)
+    keep_cols = [c for c in cmap.values()]
+    df = df[keep_cols].loc[:, ~df[keep_cols].columns.duplicated()].copy()
+
+    # Anonymize team grouping BEFORE dropping PII columns
+    if "_pii_repo_url" in df.columns:
+        codes, _ = pd.factorize(df["_pii_repo_url"].astype(str).str.strip(), sort=False)
+        width = max(2, len(str(int(codes.max()) + 1)))
+        df["team_code"] = [f"team_{c + 1:0{width}d}" if c >= 0 else "team_unknown" for c in codes]
+    elif "ID_TEAM" in df.columns:
+        clean_team = df["ID_TEAM"].fillna("").astype(str).str.strip()
+        codes, _ = pd.factorize(clean_team, sort=False)
+        df["team_code"] = [
+            f"team_{c + 1:02d}" if t else f"solo_{i + 1:02d}"
+            for i, (t, c) in enumerate(zip(clean_team, codes))
+        ]
+    else:
+        df["team_code"] = [f"solo_{i + 1:02d}" for i in range(len(df))]
+
+    # Immediately drop all PII columns (user handles, repo URLs, timestamps)
+    df = df.drop(columns=[c for c in ("_pii_handle", "_pii_repo_url", "ID_TEAM", "timestamp") if c in df.columns])
+
+    for col in LIKERT_CODES:
+        if col in df.columns:
+            df[col] = df[col].map(_parse_likert)
+
+    if "SPAN_LEAD_RATIO" in df.columns:
+        df["SPAN_LEAD_RATIO"] = df["SPAN_LEAD_RATIO"].map(_parse_yesno)
+
+    if "ID_SIZE" in df.columns:
+        df["ID_SIZE_NUM"] = df["ID_SIZE"].map(_parse_team_size)
+
     return df
 
 
-# ------------------------------------------------------------------ cleaning
-def clean(df: pd.DataFrame, drop_straightliners: bool = True, min_likert_answered: float = 0.8) -> tuple[pd.DataFrame, dict]:
-    log = {"n_raw": int(len(df))}
-    likert = [c for c in LIKERT_CODES if c in df]
-    d = df
-    if "consent" in d:                                     # only respondents who explicitly agreed
-        d = d[d["consent"].astype(str).str.strip().str.lower().str.startswith("yes")]
-        log["dropped_no_consent"] = int(len(df) - len(d))
-    n = len(d)
-    d = d[d["team_code"].notna()].copy()
-    log["dropped_missing_keys"] = int(n - len(d))
-    if "timestamp" in d:                                   # keep a respondent's latest submission
-        d = d.sort_values("timestamp")
-    n = len(d)
-    d = d[d[likert].notna().mean(1) >= min_likert_answered]
-    log["dropped_incomplete"] = int(n - len(d))
-    if drop_straightliners and len(likert) >= 5:
-        n = len(d)
-        d = d[d[likert].std(1, ddof=0).fillna(0) > 0]
-        log["dropped_straightliners"] = int(n - len(d))
+def clean_responses(df: pd.DataFrame, keep_straightliners: bool = False) -> tuple[pd.DataFrame, dict[str, int]]:
+    """Filter non-consenting respondents and optional straightliners."""
+    log: dict[str, int] = {"n_raw": int(len(df))}
+    d = df.copy()
+
+    if "CONSENT" in d.columns:
+        mask_consent = d["CONSENT"].astype(str).str.strip().str.lower().str.startswith("yes")
+        log["dropped_no_consent"] = int((~mask_consent).sum())
+        d = d.loc[mask_consent].copy()
+    else:
+        log["dropped_no_consent"] = 0
+
+    present_likert = [c for c in LIKERT_CODES if c in d.columns]
+    if present_likert:
+        complete_mask = d[present_likert].notna().mean(axis=1) >= 0.80
+        log["dropped_incomplete"] = int((~complete_mask).sum())
+        d = d.loc[complete_mask].copy()
+    else:
+        log["dropped_incomplete"] = 0
+
+    if not keep_straightliners and len(present_likert) >= 5:
+        non_straight = d[present_likert].std(axis=1, ddof=0).fillna(0.0) > 0.0
+        log["dropped_straightliners"] = int((~non_straight).sum())
+        d = d.loc[non_straight].copy()
+    else:
+        log["dropped_straightliners"] = 0
+
     log["n_clean"] = int(len(d))
     return d.reset_index(drop=True), log
 
 
-def reverse_score(df: pd.DataFrame) -> pd.DataFrame:
-    d = df.copy()
-    for c in REVERSED:
-        if c in d:
-            d[c] = 6 - d[c]
-    return d
-
-
-# ------------------------------------------------------------------ reliability & validity
-def cronbach_alpha(items: pd.DataFrame) -> float:
-    x = items.dropna()
-    k = x.shape[1]
-    if k < 2 or len(x) < 3:
-        return float("nan")
-    var_items = x.var(ddof=1).sum()
-    var_total = x.sum(1).var(ddof=1)
-    return float(k / (k - 1) * (1 - var_items / var_total)) if var_total > 0 else float("nan")
-
-
-def alpha_if_deleted(items: pd.DataFrame) -> dict:
-    if items.shape[1] < 3:
-        return {}
-    return {c: cronbach_alpha(items.drop(columns=c)) for c in items.columns}
-
-
-def reliability_table(d: pd.DataFrame) -> pd.DataFrame:
-    rows = []
-    for con, codes in CONSTRUCTS.items():
-        codes = [c for c in codes if c in d]
-        if not codes:
-            continue
-        x = d[codes]
-        scale = x.mean(1)
-        rows.append(dict(construct=con, items=len(codes), alpha=cronbach_alpha(x) if len(codes) >= 2 else np.nan,
-                         alpha_ok=(cronbach_alpha(x) >= ALPHA_OK) if len(codes) >= 2 else None,
-                         mean=float(scale.mean()), sd=float(scale.std(ddof=1)), n=int(x.dropna().shape[0]),
-                         alpha_if_deleted=alpha_if_deleted(x)))
-    return pd.DataFrame(rows)
-
-
-def efa(d: pd.DataFrame, constructs=("vroom_E", "vroom_I", "vroom_V", "mlq_transformational", "span_of_control"),
-        min_n: int = 30) -> dict:
-    """Exploratory factor analysis (maximum-likelihood FA with varimax rotation) on standardised items."""
-    from sklearn.decomposition import FactorAnalysis
-    codes = [c for con in constructs for c in CONSTRUCTS.get(con, []) if c in d]
-    x = d[codes].dropna()
-    if len(x) < max(min_n, len(codes) + 2):
-        return {"skipped": f"needs at least {max(min_n, len(codes) + 2)} complete responses, got {len(x)}"}
-    z = (x - x.mean()) / x.std(ddof=0).replace(0, 1)
-    k = len([c for c in constructs if any(i in d for i in CONSTRUCTS.get(c, []))])
-    fa = FactorAnalysis(n_components=k, rotation="varimax", random_state=42).fit(z.values)
-    L = pd.DataFrame(fa.components_.T, index=codes, columns=[f"F{i + 1}" for i in range(k)])
-    primary = L.abs().idxmax(1)
-    # an item "cross-loads" if its second-highest absolute loading is >= 0.32 (Tabachnick & Fidell)
-    second = L.abs().apply(lambda r: r.sort_values(ascending=False).iloc[1] if len(r) > 1 else 0, axis=1)
-    item_con = {c: con for con in constructs for c in CONSTRUCTS.get(con, [])}
-    return {"n": int(len(x)), "n_factors": k, "loadings": L.round(3).to_dict(orient="index"),
-            "primary_factor": primary.to_dict(), "cross_loading_items": second[second >= 0.32].index.tolist(),
-            "weak_items": L.abs().max(1)[L.abs().max(1) < 0.40].index.tolist(),
-            "item_construct": item_con}
-
-
-def harman_single_factor(d: pd.DataFrame) -> dict:
-    """Common-method-bias check: share of variance explained by the first unrotated component (< 50% is acceptable)."""
-    codes = [c for c in LIKERT_CODES if c in d]
-    x = d[codes].dropna()
-    if len(x) < 10 or len(codes) < 3:
-        return {"skipped": "too few responses"}
-    z = ((x - x.mean()) / x.std(ddof=0).replace(0, 1)).values
-    ev = np.linalg.eigvalsh(np.corrcoef(z, rowvar=False))[::-1]
-    share = float(ev[0] / ev.sum())
-    return {"first_factor_share": share, "cmb_concern": share >= 0.5}
-
-
-# ------------------------------------------------------------------ features
-def _scale(d, con):
-    codes = [c for c in CONSTRUCTS.get(con, []) if c in d]
-    return d[codes].mean(1) if codes else pd.Series(np.nan, index=d.index)
-
-
-def compute_features(d: pd.DataFrame) -> pd.DataFrame:
-    """hum_* features (paper eq. 3-5) and outcome labels. Expects reverse-scored items."""
-    out = pd.DataFrame({"team_code": d["team_code"]})
-    out["hum_vroom_E"] = _scale(d, "vroom_E") / 5.0
-    out["hum_vroom_I"] = _scale(d, "vroom_I") / 5.0
-    out["hum_vroom_V"] = _scale(d, "vroom_V") / 5.0
-    out["hum_vroom_M"] = out["hum_vroom_E"] * out["hum_vroom_I"] * out["hum_vroom_V"]
-    out["hum_mlq_transformational"] = _scale(d, "mlq_transformational") / 5.0
-    out["hum_mlq_passive"] = _scale(d, "mlq_passive") / 5.0            # higher = more passive leadership
-    out["hum_span_of_control"] = _scale(d, "span_of_control") / 5.0
-    if "SPAN_LEAD_RATIO" in d:
-        out["hum_span_lead_ratio"] = d["SPAN_LEAD_RATIO"]
-    # verification effort v in [0, 1]: mean of (x' - 1) / 4 over reverse-scored items (eq. 5)
-    vcodes = [c for c in CONSTRUCTS.get("verify_effort", []) if c in d]
-    out["hum_verify_effort"] = ((d[vcodes] - 1) / 4).mean(1) if vcodes else np.nan
-    for code, name in SINGLE_FEATURES.items():
-        if code in d:
-            out[name] = d[code] / 5.0
-    if "ID_SIZE" in d:
-        out["hum_team_size"] = pd.to_numeric(d["ID_SIZE"].astype(str).str.extract(r"(\d+)")[0], errors="coerce")
-    if "ID_ROLE" in d:
-        out["role"] = d["ID_ROLE"]
-        out["hum_is_lead_reviewer"] = d["ID_ROLE"].astype(str).str.contains("Lead", case=False).astype(float)
-    # outcome labels (not features: no hum_ prefix)
-    for code, name in (("OUTCOME_REWORK", "y_rework"), ("OUTCOME_BUGS", "y_bugs"), ("OUTCOME_VELOCITY", "y_velocity")):
-        if code in d:
-            out[name] = d[code]
-    if "y_bugs" in out:
-        out["y_defect"] = np.where(out["y_bugs"].notna(), (out["y_bugs"] >= 2).astype(float), np.nan)   # >= 3 bugs
+def apply_reverse_scoring(df: pd.DataFrame) -> pd.DataFrame:
+    """Apply x_rev = 6 - x to GENAI_PASTE_RAW and MLQ_PASSIVE_1."""
+    out = df.copy()
+    for code in REVERSE_CODES:
+        if code in out.columns:
+            out[code] = 6.0 - out[code].astype(float)
     return out
 
 
-def process(raw: pd.DataFrame, drop_straightliners: bool = True) -> tuple[pd.DataFrame, dict]:
-    parsed = parse_responses(raw)
-    cleaned, log = clean(parsed, drop_straightliners=drop_straightliners)
-    scored = reverse_score(cleaned)
-    rel = reliability_table(scored)
-    feats = compute_features(scored)
-    report = {
-        "cleaning": log,
-        "items_found": [c for c in BY_CODE if c in parsed],
-        "items_missing": [c for c in BY_CODE if c not in parsed],
-        "reliability": rel.to_dict(orient="records"),
-        "scales_below_threshold": rel.loc[rel["alpha_ok"] == False, "construct"].tolist() if len(rel) else [],  # noqa: E712
-        "efa": efa(scored),
-        "harman": harman_single_factor(scored),
-        "n_teams": int(feats["team_code"].nunique()),
-        "descriptives": feats.filter(regex="^(hum_|y_)").describe().round(4).to_dict(),
+def cronbach_alpha(items: pd.DataFrame) -> float:
+    """Cronbach (1951): alpha = (K / (K - 1)) * (1 - sum(var_i) / var_total)."""
+    sub = items.dropna()
+    k = sub.shape[1]
+    if k < 2 or len(sub) < 3:
+        return float("nan")
+    sum_var_i = float(sub.var(axis=0, ddof=1).sum())
+    var_total = float(sub.sum(axis=1).var(ddof=1))
+    if var_total <= 0.0:
+        return float("nan")
+    return float((k / (k - 1.0)) * (1.0 - sum_var_i / var_total))
+
+
+def compute_reliability(scored: pd.DataFrame) -> list[dict[str, Any]]:
+    rows = []
+    for scale_name, cols in MULTI_ITEM_SCALES.items():
+        present = [c for c in cols if c in scored.columns]
+        if len(present) < 2:
+            continue
+        sub = scored[present].astype(float)
+        alpha = cronbach_alpha(sub)
+        scale_scores = sub.mean(axis=1)
+        rows.append({
+            "construct": scale_name,
+            "items": present,
+            "k": len(present),
+            "n": int(sub.dropna().shape[0]),
+            "alpha": None if np.isnan(alpha) else round(float(alpha), 4),
+            "alpha_ok": None if np.isnan(alpha) else bool(alpha >= ALPHA_THRESHOLD),
+            "mean": round(float(scale_scores.mean()), 4),
+            "sd": round(float(scale_scores.std(ddof=1)), 4),
+        })
+    return rows
+
+
+def harman_single_factor_test(scored: pd.DataFrame) -> dict[str, Any]:
+    """PCA first-component variance share across all Likert items (CMB concern if > 0.50)."""
+    cols = [c for c in LIKERT_CODES if c in scored.columns]
+    x = scored[cols].dropna().astype(float)
+    if len(x) < 10 or len(cols) < 3:
+        return {"skipped": "too few observations or Likert columns"}
+    z = (x - x.mean(axis=0)) / x.std(axis=0, ddof=0).replace(0.0, 1.0)
+    pca = PCA(n_components=1, random_state=42).fit(z.values)
+    share = float(pca.explained_variance_ratio_[0])
+    return {
+        "n": int(len(x)),
+        "n_items": int(len(cols)),
+        "first_factor_share": round(share, 4),
+        "cmb_concern": bool(share > 0.50),
     }
-    return feats, report
+
+
+def exploratory_factor_analysis(scored: pd.DataFrame, loading_threshold: float = 0.40) -> dict[str, Any]:
+    """Varimax-rotated EFA across constructs; flags items with |loading| > 0.40 on >= 2 factors."""
+    codes = [c for cols in EFA_CONSTRUCTS.values() for c in cols if c in scored.columns]
+    x = scored[codes].dropna().astype(float)
+    n_factors = len([k for k, cols in EFA_CONSTRUCTS.items() if any(c in scored.columns for c in cols)])
+    if len(x) < max(30, len(codes) + 2) or n_factors < 2:
+        return {"skipped": f"needs >= {max(30, len(codes) + 2)} complete rows, got {len(x)}"}
+    z = (x - x.mean(axis=0)) / x.std(axis=0, ddof=0).replace(0.0, 1.0)
+    fa = FactorAnalysis(n_components=n_factors, rotation="varimax", random_state=42).fit(z.values)
+    loadings = pd.DataFrame(
+        fa.components_.T,
+        index=codes,
+        columns=[f"F{i + 1}" for i in range(n_factors)],
+    )
+    cross_mask = (loadings.abs() > loading_threshold).sum(axis=1) >= 2
+    cross_items = loadings.index[cross_mask].tolist()
+    weak_items = loadings.index[loadings.abs().max(axis=1) < loading_threshold].tolist()
+    return {
+        "n": int(len(x)),
+        "n_factors": int(n_factors),
+        "loading_threshold": float(loading_threshold),
+        "cross_loading_items": cross_items,
+        "weak_items": weak_items,
+        "primary_factor": loadings.abs().idxmax(axis=1).to_dict(),
+        "loadings": loadings.round(4).to_dict(orient="index"),
+    }
+
+
+def extract_features_and_targets(scored: pd.DataFrame) -> pd.DataFrame:
+    """Compute exact literature-grounded hum_* constructs and Section S5 y_* ground-truth targets."""
+    out = pd.DataFrame(index=scored.index)
+    out["team_code"] = scored["team_code"].astype(str)
+
+    if "ID_ROLE" in scored.columns:
+        out["role"] = scored["ID_ROLE"].astype(str)
+        out["hum_is_lead_reviewer"] = (
+            scored["ID_ROLE"].astype(str).str.contains("Lead", case=False, na=False).astype(float)
+        )
+    if "ID_SIZE_NUM" in scored.columns:
+        out["hum_team_size"] = scored["ID_SIZE_NUM"].astype(float)
+
+    # S2: Generative AI reliance & Verification Effort v = (GENAI_VERIFY_TIME + (6 - GENAI_PASTE_RAW) - 2.0) / 8.0
+    out["hum_genai_freq"] = scored["GENAI_FREQ"].astype(float) / 5.0
+    out["hum_prompt_detail"] = scored["GENAI_PROMPT_DETAIL"].astype(float) / 5.0
+    # GENAI_PASTE_RAW is already reverse-scored (6 - x_raw) in `scored`
+    out["hum_verify_effort"] = np.clip(
+        (scored["GENAI_VERIFY_TIME"].astype(float) + scored["GENAI_PASTE_RAW"].astype(float) - 2.0) / 8.0,
+        0.0,
+        1.0,
+    )
+
+    # S3: Vroom Expectancy Theory (Vroom, 1964)
+    out["hum_vroom_E"] = scored[["VROOM_E1", "VROOM_E2", "VROOM_E3", "VROOM_E4"]].mean(axis=1) / 5.0
+    out["hum_vroom_I"] = scored[["VROOM_I1", "VROOM_I2", "VROOM_I3", "VROOM_I4"]].mean(axis=1) / 5.0
+    out["hum_vroom_V"] = scored[["VROOM_V1", "VROOM_V2", "VROOM_V3"]].mean(axis=1) / 5.0
+    out["hum_vroom_M"] = out["hum_vroom_E"] * out["hum_vroom_I"] * out["hum_vroom_V"]
+
+    # S4: MLQ leadership & Span of Control
+    out["hum_mlq_transformational"] = scored[["MLQ_TRANS_1", "MLQ_TRANS_2", "MLQ_TRANS_3"]].mean(axis=1) / 5.0
+    # MLQ_PASSIVE_1 is already reverse-scored (6 - x_raw) in `scored` -> reverse-scored alignment
+    out["hum_mlq_passive"] = scored["MLQ_PASSIVE_1"].astype(float) / 5.0
+    out["hum_span_lead_ratio"] = scored["SPAN_LEAD_RATIO"].astype(float)
+    span_components = pd.DataFrame({
+        "review_load": scored["SPAN_REVIEW_LOAD"].astype(float) / 5.0,
+        "bottleneck": scored["SPAN_BOTTLENECK"].astype(float) / 5.0,
+        "lead_ratio": out["hum_span_lead_ratio"],
+    })
+    out["hum_span_of_control"] = span_components.mean(axis=1)
+
+    # S5: Ground-truth targets (NEVER input features)
+    if "OUTCOME_REWORK" in scored.columns:
+        out["y_rework_ord"] = scored["OUTCOME_REWORK"].astype(str).str.strip().map(OUTCOME_REWORK_MAP)
+    if "OUTCOME_BUGS" in scored.columns:
+        out["y_bugs_ord"] = scored["OUTCOME_BUGS"].astype(str).str.strip().map(OUTCOME_BUGS_MAP)
+        out["y_defect"] = np.where(out["y_bugs_ord"].notna(), (out["y_bugs_ord"] >= 2).astype(int), np.nan)
+    if "OUTCOME_VELOCITY" in scored.columns:
+        out["y_velocity_ord"] = scored["OUTCOME_VELOCITY"].astype(str).str.strip().map(OUTCOME_VELOCITY_MAP)
+
+    return out
+
+
+def process_survey(raw: pd.DataFrame, keep_straightliners: bool = False) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Run full anonymization, cleaning, reverse scoring, reliability/validity tests, and feature extraction."""
+    parsed = parse_and_anonymize(raw)
+    cleaned, clean_log = clean_responses(parsed, keep_straightliners=keep_straightliners)
+    scored = apply_reverse_scoring(cleaned)
+
+    reliability = compute_reliability(scored)
+    harman = harman_single_factor_test(scored)
+    efa = exploratory_factor_analysis(scored)
+    features_df = extract_features_and_targets(scored)
+
+    report: dict[str, Any] = {
+        "cleaning": clean_log,
+        "n_teams": int(features_df["team_code"].nunique()),
+        "alpha_threshold": ALPHA_THRESHOLD,
+        "reliability": reliability,
+        "scales_below_threshold": [r["construct"] for r in reliability if r["alpha_ok"] is False],
+        "harman_single_factor": harman,
+        "efa": efa,
+        "outcome_summary": {
+            "y_defect_positive_rate": round(float(features_df["y_defect"].mean()), 4)
+            if "y_defect" in features_df.columns
+            else None,
+            "y_velocity_mean": round(float(features_df["y_velocity_ord"].mean()), 4)
+            if "y_velocity_ord" in features_df.columns
+            else None,
+        },
+        "descriptives": features_df.filter(regex="^(hum_|y_)").describe().round(4).to_dict(),
+    }
+    return features_df, report

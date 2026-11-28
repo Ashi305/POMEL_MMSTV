@@ -1,6 +1,8 @@
-# MMSTV System Blueprint: Technical Implementation, Theoretical Foundations, and Socio-Technical Roadmap
+# MMSTV System Blueprint: Anonymous XGBoost + Tree SHAP Socio-Technical Architecture
 **Multi-Modal Socio-Technical Verification (MMSTV) Framework**  
 *Predicting Real Software Delivery, Project Velocity, and Code Defect Risk in the Generative AI Era*
+
+> **Architecture Note (Updated):** MMSTV has been refactored to a **100% anonymous, two-stage XGBoost + Tree SHAP architecture** (`backend/`, `frontend/5_app_frontend.py`, `run_all.py`). Legacy GraphSAGE/GNN components, respondent GitHub handle/repo scraping (`ID_GH`, `ID_REPO`, `fetch_team_repos.py`), and heuristic PVI constants (`0.15 + 0.85v`) have been completely removed. Stage 2 trains directly on the 154 anonymized cohort responses (`data/processed/survey_features.parquet`, grouped into `team_01`..`team_36`) plus live Tab 2 validation submissions.
 
 ---
 
@@ -663,19 +665,18 @@ To ensure complete transparency and academic rigor, every architectural, mathema
 | **GH Archive Streamer** | Complete | Streaming hourly in-memory filter, 851 DevGPT repos enriched. |
 | **Feature Extraction** | Complete | Regex intent/style extraction, SVD latent space, KMeans archetypes. |
 | **PR Metric Aggregation** | Complete | Derived `pr_ai_code_ratio`, churn, merge outcomes. |
-| **XGBoost Engine** | Complete | GroupKFold by repo, Tree SHAP feature attribution, out-of-fold calibration. |
-| **Graph Neural Network** | Complete | GraphSAGE in pure PyTorch; developer and reviewer nodes with survey vectors; ablation. |
-| **Plain-English XAI** | Complete | Statistical templates + rule-based team prescriptions (`team_prescriptions`). |
-| **Streamlit Dashboard** | Complete | 5 tabs, including **Team socio-technical health** (what-if simulator, cohort results). |
-| **Human Layer Hook** | Complete | `hum_*` prefix; `attach_human_features` now de-duplicates per key. |
-| **Empirical Survey Tool** | Complete | `instrument.py` → Google Apps Script form (`survey/create_google_form.gs`) + `questionnaire.md`. |
-| **Psychometric Pipeline** | Complete | `process_survey.py`: cleaning, reverse scoring, Cronbach's alpha, EFA, Harman test, `hum_*`. |
-| **Cohort Repo Mining** | Complete | `fetch_team_repos.py`: commits, PRs, reviews, CI, bug issues → `coh_*` (tested live on GitHub). |
-| **Socio-Technical Targets** | Complete | `proj_velocity`, `code_defect_risk` registered in `common.py`; PVI in `fusion/extension.py`. |
-| **Dual Model Benchmark** | Complete (code) | `benchmark.py`: technical vs human vs fused, H2–H5 tests, PVI validation, logistic CDRS. |
-| **End-to-end test** | Complete | `tests/smoke_test_layer2.py` (synthetic, temporary folder only). |
-| **Survey Data Collection** | **Pending (needs participants)** | Target: $N = 100\text{--}200$ students in 20–50 teams. Cannot be automated or simulated. |
-| **Socio-technical results** | **Pending (needs the data above)** | One command once responses exist: `run_pipeline.py --steps cohort,fuse,xgb,gnn,benchmark`. |
+| **XGBoost Engine** | Complete | 5-fold GroupKFold by `repo` (Stage 1) and anonymous `team_code` (Stage 2), Tree SHAP attributions. |
+| **Behavioral Archetypes** | Complete | 4-cluster KMeans + XGBoost SHAP classifier across 154 real respondents (`team_01`..`team_36`). |
+| **Plain-English XAI** | Complete | Zero-jargon Tree SHAP narrative + managerial action plans (`explain_shap_in_plain_english`). |
+| **Streamlit Dashboard** | Complete | 4 tabs (`frontend/5_app_frontend.py`): Assessment + Archetype, S5 Validation, 300-DPI Figures 1–5, Pytest Runner. |
+| **Empirical Survey Tool** | Complete | 100% anonymous Google Form (`scripts/generate_google_form.py`, zero `ID_GH`/`ID_REPO`). |
+| **Psychometric Pipeline** | Complete | `mmstv/survey/psychometrics.py` + `scripts/process_survey.py`: 154 real responses -> `survey_features.parquet`. |
+| **Cohort Repo Mining** | Removed | Deleted completely to guarantee 100% respondent anonymity (zero GitHub scraping). |
+| **Socio-Technical Targets** | Complete | Learned `y_velocity_ord` (PVI 0–100%) and `y_defect` (`CDRS = P(OUTCOME_BUGS >= 3)`). |
+| **Ablation Benchmark** | Complete | `backend/3_evaluate_and_validate.py`: Tech-Only vs Human-Only vs Fused MMSTV across 36 teams. |
+| **End-to-end test** | Complete | `tests/test_end_to_end.py` verifying 154-row real cohort ingestion, formulas, SHAP, and 300-DPI PNGs. |
+| **Survey Data Collection** | **Complete (N = 154)** | 154 consenting respondents across 36 anonymous teams (`team_01`..`team_36`) processed into `survey_features.parquet`. |
+| **Socio-technical results** | **Complete** | Run `python run_all.py` and `streamlit run frontend/5_app_frontend.py`. |
 
 ---
 *Document compiled and verified against the live repository at `POMEL_MMSTV`.*

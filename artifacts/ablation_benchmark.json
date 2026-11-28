@@ -1,0 +1,1321 @@
+{
+  "data_source": "survey_features_154",
+  "n_survey_base": 154,
+  "n_live_appended": 0,
+  "n_rows": 154,
+  "n_teams": 36,
+  "cv_folds": 5,
+  "reliability": [
+    {
+      "scale": "VROOM_E",
+      "k": 4,
+      "n": 154,
+      "alpha": 0.8924,
+      "reliable_ge_0_70": true,
+      "scale_mean": 3.7273,
+      "scale_sd": 0.725
+    },
+    {
+      "scale": "VROOM_I",
+      "k": 4,
+      "n": 154,
+      "alpha": 0.8916,
+      "reliable_ge_0_70": true,
+      "scale_mean": 3.4951,
+      "scale_sd": 0.7543
+    },
+    {
+      "scale": "VROOM_V",
+      "k": 3,
+      "n": 154,
+      "alpha": 0.8601,
+      "reliable_ge_0_70": true,
+      "scale_mean": 3.7792,
+      "scale_sd": 0.6946
+    },
+    {
+      "scale": "MLQ_TRANS",
+      "k": 3,
+      "n": 154,
+      "alpha": 0.9174,
+      "reliable_ge_0_70": true,
+      "scale_mean": 3.4286,
+      "scale_sd": 0.904
+    },
+    {
+      "scale": "SPAN",
+      "k": 2,
+      "n": 154,
+      "alpha": 0.8418,
+      "reliable_ge_0_70": true,
+      "scale_mean": 3.1201,
+      "scale_sd": 0.8065
+    },
+    {
+      "scale": "Verification_v",
+      "k": 2,
+      "n": 154,
+      "alpha": 0.7927,
+      "reliable_ge_0_70": true,
+      "scale_mean": 3.4903,
+      "scale_sd": 0.7743
+    }
+  ],
+  "ablation": {
+    "Technical-Only (SPACE Activity/Telemetry Proxy)": {
+      "n_features": 8,
+      "cdrs_roc_auc": 0.7145,
+      "cdrs_pr_auc": 0.4371,
+      "pvi_rmse": 0.8579,
+      "pvi_r2": -0.002
+    },
+    "Human-Only (Survey Constructs)": {
+      "n_features": 13,
+      "cdrs_roc_auc": 0.8662,
+      "cdrs_pr_auc": 0.7709,
+      "pvi_rmse": 0.6996,
+      "pvi_r2": 0.3337
+    },
+    "Fused MMSTV (Technical Priors + Human Verification)": {
+      "n_features": 21,
+      "cdrs_roc_auc": 0.8708,
+      "cdrs_pr_auc": 0.7678,
+      "pvi_rmse": 0.6885,
+      "pvi_r2": 0.3546
+    }
+  },
+  "calibration_records": [
+    {
+      "pred_cdrs": 0.0723,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.6612,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.1219,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.1286,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0197,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.409,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0139,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.2751,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0279,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.8414,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0445,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.4671,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0255,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.5978,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.2777,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.1692,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.6584,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 3.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.5218,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.2435,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.5325,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.1516,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.4618,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.3372,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.317,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.7922,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.9523,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1919,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.4075,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.1023,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.2902,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.2338,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.8393,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.6084,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 3.0,
+      "pred_pvi_raw": 1.8153,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.6541,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.9514,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.882,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 3.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 2.1119,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.665,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.3318,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.7721,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.4016,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.6252,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.0535,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.3622,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.9133,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.784,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.0388,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0139,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.789,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0713,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.792,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.7475,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.6825,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1895,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.5307,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.011,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.0131,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0193,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.1377,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0445,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.5084,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0552,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.7536,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1115,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.869,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.4318,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 2.0377,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.4282,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.8479,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.3385,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.1702,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.8793,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.6515,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.9315,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 3.0,
+      "actual_rework_ord": 3.0,
+      "pred_pvi_raw": 2.0465,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.985,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 3.0,
+      "pred_pvi_raw": 2.1687,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.9363,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 3.0,
+      "actual_rework_ord": 3.0,
+      "pred_pvi_raw": 1.4709,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.1842,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.7027,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1112,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.1421,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.74,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.4955,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.9594,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 2.0449,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.8733,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 3.0,
+      "pred_pvi_raw": 2.6665,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.1876,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.3805,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.043,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.1684,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.419,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.8493,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0534,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.0816,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.044,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.4386,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0124,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.2806,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.222,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 2.0461,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.398,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.7831,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.8036,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 3.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.9532,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.7269,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 2.2559,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0453,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.3602,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.2728,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.0245,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1159,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.8127,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0679,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.5999,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0833,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.2689,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0745,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.3064,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.038,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.3087,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0618,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.078,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0571,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.04,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.1912,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.4845,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0838,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.0578,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.1794,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.8714,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1669,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.6415,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.0587,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.9607,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.8905,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.929,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.9719,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 2.2071,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.4445,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.8667,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.97,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.8384,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.147,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.4714,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.6211,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 0.8507,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.2009,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 0.3177,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.4714,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.7726,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0656,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.1612,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.9158,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 2.3839,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.8386,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.9143,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.6057,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.2834,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0164,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.5029,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.1208,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.8457,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0928,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.5545,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1122,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.9732,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0258,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.7686,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0725,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.8648,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.3157,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.198,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0439,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.7792,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0203,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.3307,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0532,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.3819,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0675,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.9327,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0471,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.7632,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1902,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.156,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.1141,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.9151,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.1079,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.1539,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.6493,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.8593,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.8549,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 3.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 2.0027,
+      "actual_velocity_ord": 3.0
+    },
+    {
+      "pred_cdrs": 0.8976,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.9582,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.964,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 2.0175,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0181,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.0322,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.5796,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.3307,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0529,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.1317,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0309,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.3871,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.9527,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.9798,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0422,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.916,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.5457,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.6455,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.6019,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.9063,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1374,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.6802,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0446,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.8337,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0087,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.883,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0296,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.2884,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0567,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.8833,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0313,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.1815,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0124,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.2923,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0082,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.5525,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0383,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.2177,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.3246,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.5803,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1322,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.6512,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1232,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.332,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0669,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.4207,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.3908,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.3466,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1004,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": -0.2008,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0116,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.2915,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0376,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.8029,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.0297,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.7378,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1193,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.659,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0331,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.2959,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.2774,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.0218,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0996,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.674,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.1545,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.5162,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.1104,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.1299,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0804,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.3903,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0061,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.5704,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.9259,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.3882,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.9247,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 3.0,
+      "actual_rework_ord": 3.0,
+      "pred_pvi_raw": 1.5108,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.9455,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.8859,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.8165,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.4019,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.3255,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.3797,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.7431,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.0323,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.4821,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.907,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.7978,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 2.0,
+      "pred_pvi_raw": 1.2081,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.3495,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.1616,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.1891,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.8927,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0398,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 0.5187,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0843,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.2841,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0162,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.2704,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.0089,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.6702,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0273,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 0.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.3197,
+      "actual_velocity_ord": 0.0
+    },
+    {
+      "pred_cdrs": 0.2748,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.6695,
+      "actual_velocity_ord": 2.0
+    },
+    {
+      "pred_cdrs": 0.1189,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 1.3007,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0427,
+      "actual_defect_bin": 1,
+      "actual_bugs_ord": 2.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.2396,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0149,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 0.0,
+      "pred_pvi_raw": 0.7109,
+      "actual_velocity_ord": 1.0
+    },
+    {
+      "pred_cdrs": 0.0104,
+      "actual_defect_bin": 0,
+      "actual_bugs_ord": 1.0,
+      "actual_rework_ord": 1.0,
+      "pred_pvi_raw": 1.0106,
+      "actual_velocity_ord": 2.0
+    }
+  ]
+}

@@ -1,15 +1,7 @@
-# raw downloads and personal data are never committed
+# raw downloads and generated local outputs
 data/raw/
 data/processed/turns.parquet
-# survey-derived tables contain respondents' answers (cohort.parquet is pseudonymised but still personal data)
-data/processed/survey_features.parquet
-data/processed/survey_report.json
-data/processed/cohort.parquet
-data/processed/cohort_github.parquet
-data/processed/*_fused.parquet
-models_out/proj_velocity/
-models_out/code_defect_risk/
-models_out/socio_technical/
+data/validated_cohort_responses.csv
 .venv/
 __pycache__/
 *.pyc

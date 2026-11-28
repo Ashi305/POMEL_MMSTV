@@ -1,0 +1,92 @@
+{
+  "source": "DevGPT + GHArchive (post-2022-11-30)",
+  "n_chats": 11634,
+  "n_prs": 764,
+  "n_repos": 493,
+  "cv_metrics": {
+    "pr_merged": {
+      "n": 693,
+      "n_features": 94,
+      "n_groups": 433,
+      "n_splits": 5,
+      "positive_rate": 0.8759018759018758,
+      "accuracy": 0.8225108225108225,
+      "f1": 0.8987654320987655,
+      "baseline_accuracy": 0.8759018759018758,
+      "roc_auc": 0.6688632619439868,
+      "pr_auc": 0.9268626221777361
+    },
+    "chat_followup": {
+      "n": 11634,
+      "n_features": 84,
+      "n_groups": 2889,
+      "n_splits": 5,
+      "positive_rate": 0.5772735086814509,
+      "accuracy": 0.6457796114835826,
+      "f1": 0.7174494343503599,
+      "baseline_accuracy": 0.5772735086814509,
+      "roc_auc": 0.6673989309124677,
+      "pr_auc": 0.7036979901730231
+    },
+    "chat_code_yield": {
+      "n": 11634,
+      "n_features": 84,
+      "n_groups": 2889,
+      "n_splits": 5,
+      "rmse": 1.3793023840735152,
+      "baseline_rmse": 1.7222923612915213,
+      "r2": 0.33144115386255446
+    }
+  },
+  "mann_whitney_r_ai": {
+    "n_merged": 607,
+    "n_unmerged": 86,
+    "merged_median_r_ai": 0.2388888888888889,
+    "unmerged_median_r_ai": 0.01755952380952381,
+    "merged_mean_r_ai": 3.7374500298444397,
+    "unmerged_mean_r_ai": 2.3043700610654536,
+    "mann_whitney_u": 32768.5,
+    "p_value": 0.00010750684947263503,
+    "finding": "Merged PRs carry a significantly higher median AI-code ratio than closed-unmerged PRs, showing that standard PR merge gates do not automatically filter out heavy AI code volume."
+  },
+  "dimension_bounds": {
+    "r_ai_q25": 0.0,
+    "r_ai_q75": 1.0833333333333333,
+    "code_yield_q25": 0.0,
+    "code_yield_q75": 3.044522437723423,
+    "followup_prob_low_detail": 0.5224146620054457,
+    "followup_prob_high_detail": 0.555197838061508,
+    "prompt_complexity_q25": 11.0,
+    "prompt_complexity_q75": 126.0,
+    "merge_prob_low_verify": 0.84200962718044,
+    "merge_prob_high_verify": 0.7350724479151104,
+    "net_churn_q25": 0.21951216835217457,
+    "net_churn_q75": 0.9999987500015626,
+    "review_load_q25": 0.014705882352941176,
+    "review_load_q75": 3.8,
+    "review_participants_q25": 0.0,
+    "review_participants_q75": 2.0
+  },
+  "archetypes": {
+    "high_freq_raw_paste": {
+      "n_chats": 5706,
+      "n_prs": 210,
+      "median_r_ai": 1.0,
+      "mean_oof_followup_prob": 0.5224146620054457,
+      "mean_oof_code_yield": 0.9024324738828183,
+      "mean_oof_merged_prob": 0.84200962718044,
+      "median_raw_churn": 46.0,
+      "mean_net_churn_ratio": 0.6386432423233073
+    },
+    "detailed_prompt_high_verify": {
+      "n_chats": 2274,
+      "n_prs": 287,
+      "median_r_ai": 0.39019607843137255,
+      "mean_oof_followup_prob": 0.555197838061508,
+      "mean_oof_code_yield": 1.2744884717400997,
+      "mean_oof_merged_prob": 0.7350724479151104,
+      "median_raw_churn": 128.0,
+      "mean_net_churn_ratio": 0.6017211186840347
+    }
+  }
+}

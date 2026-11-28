@@ -309,8 +309,8 @@ P("Bass distinguished transformational leadership, which raises standards throug
   "work linked span to organizational performance [13]. In software teams the reviewer is the relevant supervisor. Modern code review studies "
   "show that reviewers mainly find understandability problems and that review quality depends on reviewer load and context [22].")
 H2("MACHINE LEARNING FOUNDATIONS")
-P("We use gradient-boosted decision trees (XGBoost) [23] for tabular prediction, Tree SHAP for exact feature attributions [24], [25], latent "
-  "semantic analysis [26] for prompt topics, and GraphSAGE [27] for inductive representation learning on graphs. Combining heterogeneous "
+P("We use gradient-boosted decision trees (XGBoost) [23] for tabular prediction, Tree SHAP for exact feature attributions [24], [25], and latent "
+  "semantic analysis [26] for prompt topics. Combining heterogeneous "
   "modalities through separately engineered feature blocks that are concatenated before prediction is known as late fusion [28]. "
   "Socio-technical systems theory [29] provides the overarching rationale: technical and social subsystems must be optimized jointly.")
 
@@ -444,21 +444,13 @@ P("Survey respondents do not appear in DevGPT, so their technical telemetry is m
   "rate, bug issues, and bug-fix commits after the first merge). The reviewer measures are objective counterparts of the span-of-control "
   "items, and post-merge bug-fix commits provide an alternative, behavioral defect label that can replace the self-reported one.")
 H2("LATE FUSION AND CALIBRATED MANAGERIAL INDICES")
-P("Fusion proceeds at two levels. The cohort table joins each respondent’s survey constructs with the developer- and team-level telemetry "
-  "on GitHub handle and repository; respondents without commits of their own still receive their team’s repository features. Handles are "
-  "then replaced by salted hashes. Survey features are also attached to the public DevGPT tables, on author for conversations and on repository "
-  "for PRs, wherever respondents overlap with DevGPT; several respondents per key are averaged first so that no technical row is duplicated. "
-  "No model code changes: every column prefixed hum_ is selected automatically by the XGBoost and GNN feature selectors, and trees handle the "
-  "missing hum_* values of non-respondents natively.")
-P("The Calibrated Project Velocity Index discounts raw churn <i>C</i> by verification effort, retaining a floor of 15% for unverified work:")
-EQ("PVI = ln[1 + <i>C</i> · (0.15 + 0.85 <i>v</i>)]", 6)
-P("The interpretable Code Defect Risk Score is a logistic model of post-merge defects (OUTCOME_BUGS ≥ 3 coded as high risk):")
-EQ("<i>z</i> = λ<sub>0</sub> + λ<sub>1</sub><i>r</i><sub>AI</sub> + λ<sub>2</sub>(1 − <i>v</i>) + λ<sub>3</sub><i>S</i> − λ<sub>4</sub><i>L</i><sub>T</sub> + λ<sub>5</sub><i>L</i><sub>P</sub>", 7)
-EQ("CDRS = σ(<i>z</i>) = 1/(1 + e<sup>−z</sup>)", 8)
-P("where <i>r</i><sub>AI</sub> is AI reliance (GENAI_FREQ in the cohort), <i>S</i> is span-of-control load, and <i>L</i><sub>T</sub> and "
-  "<i>L</i><sub>P</sub> are the team’s transformational and passive leadership scores. The coefficients λ are estimated by L2-regularized "
-  "logistic regression on standardized predictors rather than fixed by hand; the signs in (7) state the hypothesized directions of H3–H5. "
-  "The XGBoost <i>code_defect_risk</i> model provides the predictive, non-linear counterpart.")
+P("Stage 2 aligns each anonymous survey submission (Sections S1–S4) to empirical behavioral priors derived from Stage 1 DevGPT + GHArchive "
+  "distributions, then concatenates the aligned technical priors with the psychometric hum_* constructs. No GitHub handles or repository URLs "
+  "are collected or scraped; optional team grouping uses only an anonymous team passphrase (ID_TEAM). "
+  "No model code changes: every column prefixed hum_ and tech_prior_ is selected automatically by XGBoost + Tree SHAP.")
+P("The Calibrated Project Velocity Index (PVI) is defined strictly as the trained XGBoost Regressor prediction for reported schedule velocity "
+  "(OUTCOME_VELOCITY, scaled to 0–100%), and the Code Defect Risk Score (CDRS) is defined strictly as the trained XGBoost Classifier predicted "
+  "probability P(OUTCOME_BUGS ≥ 3 | X). All feature attributions are computed via Tree SHAP.")
 H2("EVALUATION OF THE HUMAN LAYER")
 P("H6 is tested by training the same XGBoost configuration on three feature sets, technical-only (coh_*), human-only (hum_*), and fused, "
   "under 20 repetitions of five-fold cross-validation grouped by team, so that no team appears in both training and test data; we report the "

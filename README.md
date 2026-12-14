@@ -1,57 +1,63 @@
-# MMSTV — Anonymous Socio-Technical AI Verification & Risk Diagnostics
+# POMEL_MMSTV: Multi-Modal Socio-Technical Verification Beyond the Generative AI Productivity Placebo
 
-**MMSTV** helps software teams and researchers understand how generative AI reliance, verification habits, motivation, leadership, and review workload combine to affect **milestone velocity** and **post-merge bug risk**.
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
+[![XGBoost](https://img.shields.io/badge/Model-XGBoost%20%2B%20TreeSHAP-orange.svg)](https://xgboost.readthedocs.io/)
+[![Streamlit](https://img.shields.io/badge/UI-Streamlit-FF4B4B.svg)](https://streamlit.io/)
+[![Data License: CC BY 4.0](https://img.shields.io/badge/Dataset-DevGPT%20(CC%20BY%204.0)-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-- **100% Anonymous:** Never collects names, emails, GitHub usernames, or repository URLs. Teams can optionally enter a self-chosen passphrase (e.g., `BlueMango42`) solely for anonymous team-level grouping.
-- **Zero Invented Formulas:** All preprocessing uses cited literature equations (Xiao et al. 2024; Nagappan & Ball 2005; Forsgren et al. 2018; Vroom 1964; Cronbach 1951). All risk (`CDRS`) and velocity (`PVI`) scores are learned by **XGBoost + Tree SHAP** models.
-- **Plain-English Diagnostics & Report Charts:** Generates plain-English managerial action plans, live Section S5 validation logging, and 300 DPI PNG figures ready for papers and project reports.
+**POMEL_MMSTV** (**M**ulti-**M**odal **S**ocio-**T**echnical **V**erification) is an empirical machine learning and organizational diagnostics pipeline designed to detect and resolve the **Generative AI Productivity Placebo** in software engineering teams.
 
----
-
-## Quick Start
-
-### 1. Set up the Python environment
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-
-*(On macOS/Linux, activate with `source .venv/bin/activate`.)*
-
-### 2. Run the full pipeline & automated tests
-
-```powershell
-python run_all.py
-```
-
-This runs:
-1. `backend/1_train_public_devgpt.py` — Trains Stage-1 XGBoost models on real post-Nov 30, 2022 `DevGPT + GHArchive` data and extracts empirical behavioral priors.
-2. `backend/2_fuse_and_train_cohort.py` — Aligns survey profiles to Stage-1 priors and trains the Stage-2 `CDRS` and `PVI` XGBoost + Tree SHAP models.
-3. `backend/3_evaluate_and_validate.py` — Runs Cronbach's alpha reliability checks and 5-fold `GroupKFold` ablation (`Technical-Only` vs. `Human-Only` vs. `Fused MMSTV`).
-4. `pytest tests/test_end_to_end.py -v` — Verifies anonymity, formulas, SHAP explanations, CSV logging/retraining, and 300 DPI PNG exports in an isolated temporary directory.
-
-### 3. Launch the Streamlit Dashboard
-
-```powershell
-streamlit run frontend/5_app_frontend.py
-```
-
-Inside the web app:
-- **Tab 1 (Assessment & Diagnostic Report):** Complete Sections S1–S4 to get your **PVI %**, **CDRS %**, downloadable 300 DPI SHAP chart, and plain-English managerial recommendations.
-- **Tab 2 (Reality-Check Validation):** Submit actual milestone outcomes (Section S5) and rate diagnostic accuracy. Records save to `data/validated_cohort_responses.csv`; once **15+ records** are collected, click **"Retrain XGBoost Models on Live Cohort Data"** in the sidebar.
-- **Tab 3 (Report-Ready Charts):** View and download all four 300 DPI `.png` figures for your IEEE paper or report.
-- **Tab 4 (Automated Test Suite):** Run `pytest` directly from the browser.
+While AI coding assistants (ChatGPT, GitHub Copilot, Cursor) dramatically inflate observable activity metrics—such as lines of code (LOC), commits, and pull request (PR) throughput—line-by-line verification effort remains unobservable to engineering managers. Framed as a principal–agent hidden-action problem, **MMSTV** fuses **Stage-1 public repository telemetry** (DevGPT + GH Archive) with **Stage-2 psychometric calibration** (Vroom's Expectancy Theory, Bass's MLQ Leadership, and Reviewer Span of Control) to predict:
+* **Project Velocity Index (`PVI`)**: Expected schedule delivery velocity normalized to `[0, 100%]`.
+* **Code Defect Risk Score (`CDRS`)**: Calibrated probability of experiencing $\ge 3$ post-merge or build-breaking defects.
+* **Human–AI Behavioral Archetypes**: Unsupervised $k$-means ($k = 4$) classification of team verification and governance patterns.
 
 ---
 
-## Google Form Deployment (Optional Cohort Collection)
+## Key Empirical Findings
 
-To generate an identical 100% anonymous Google Form:
+* **Standard Merge Gates Do Not Filter Unverified AI Volume (`H1`):** Across $n = 693$ closed DevGPT PRs ($433$ repositories), merged PRs exhibit a significantly higher median ChatGPT code ratio ($0.239$) than closed-unmerged PRs ($0.018$, Mann–Whitney $U = 32,768.5, p = 1.08 \times 10^{-4}$).
+* **Socio-Technical Fusion Outperforms Telemetry Alone (`H6`):** Evaluated via leak-free 5-fold `GroupKFold` across **36 software teams** ($N = 154$ developers), late-fused MMSTV substantially outperforms technical-only SPACE/AI activity proxies:
 
-```powershell
-python scripts/generate_google_form.py
-```
+| Model Feature Set | Defect ROC-AUC | Defect PR-AUC | Velocity RMSE | Velocity $R^2$ |
+| :--- | :---: | :---: | :---: | :---: |
+| **Technical-Only (SPACE Proxy)** | 0.7145 | 0.4371 | 0.8579 | -0.0020 |
+| **Human-Only (Survey Constructs)** | 0.8662 | 0.7709 | 0.6996 | 0.3337 |
+| **Fused MMSTV (Socio-Technical)** | **0.8708** | **0.7678** | **0.6885** | **0.3546** |
 
-This writes `survey/create_google_form.gs` (paste into Google Apps Script and run `createMmstvForm()`) and `survey/questionnaire.md`.
+* **Four Distinct Human–AI Behavioral Archetypes:**
+  1. **Disciplined AI-Augmented (`26.0%`, $n=40$):** High AI reliance ($0.751$), structured prompts ($0.834$), rigorous verification ($v = 0.716$), and strong motivational force ($M = 0.583$) $\rightarrow$ **7.5% defect rate** with high delivery velocity.
+  2. **Unverified Copy-Pasters (`33.1%`, $n=51$):** Lowest verification effort ($v = 0.544$), lowest motivation ($M = 0.309$), and severe reviewer overload ($\text{Span} = 0.812$) $\rightarrow$ **47.1% defect rate** and high rework despite rapid raw output.
+  3. **Under-Guided Autonomous Teams (`28.6%`, $n=44$):** Low transformational leadership ($0.521$) and weak verification incentives ($M = 0.315$) $\rightarrow$ **29.6% defect rate**.
+  4. **Cautious Manual Builders (`12.3%`, $n=19$):** High leadership oversight ($0.909$) and low reviewer bottlenecks ($\text{Span} = 0.340$) $\rightarrow$ **0.0% defect rate** at the slowest delivery speed.
+
+---
+
+## System Architecture
+
+```text
+┌─────────────────────────────────────┐     ┌─────────────────────────────────────────┐
+│    STAGE 1: TECHNICAL TELEMETRY     │     │    STAGE 2: HUMAN CALIBRATION LAYER     │
+│  • DevGPT (11,634 chats, 764 PRs)   │     │  • 29-Item Anonymous Survey (N = 154)   │
+│  • GH Archive Repository Events     │     │  • Vroom Expectancy (E × I × V)         │
+│  • Deterministic Prompt & Code Rules│     │  • Bass MLQ Leadership & Span of Control│
+│  • 20-D Truncated SVD + K-Means     │     │  • Cronbach's α & Harman's Bias Checks  │
+└──────────────────┬──────────────────┘     └────────────────────┬────────────────────┘
+                   │                                             │
+                   └──────────────┐               ┌──────────────┘
+                                  ▼               ▼
+                   ┌─────────────────────────────────────────────┐
+                   │   ANONYMOUS BEHAVIORAL PRIOR ALIGNMENT      │
+                   │  Distributional mapping (no GitHub PII/URLs)│
+                   └──────────────────────┬──────────────────────┘
+                                          ▼
+                   ┌─────────────────────────────────────────────┐
+                   │   LATE FUSION: XGBoost + TreeSHAP + K-Means │
+                   │  • PVI (Schedule Velocity Regressor)        │
+                   │  • CDRS (Post-Merge Defect Risk Classifier) │
+                   │  • 4 Team Behavioral Archetypes             │
+                   └──────────────────────┬──────────────────────┘
+                                          ▼
+                   ┌─────────────────────────────────────────────┐
+                   │   STREAMLIT MANAGERIAL DIAGNOSTICS PORTAL   │
+                   └─────────────────────────────────────────────┘
